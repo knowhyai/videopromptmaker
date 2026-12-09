@@ -1,6 +1,6 @@
 # VideoPromptMaker
 
-An Astro 5 static director studio for turning one sentence into a video storyboard. The browser, Pages Function, and standalone Agent Skill share the deterministic compiler in `src/lib/compiler.ts`.
+An Astro static studio for ten storyboard tracks, viral remix, and controlled scene edits. The browser, read-only MCP server, and offline Agent Skill share the deterministic compilers in `src/lib/compiler.ts` and `src/lib/workflows.ts`.
 
 ## Local development
 
@@ -12,6 +12,7 @@ npm run build
 npm run check
 npm test
 npm run test:worker
+npx --yes wrangler@3 pages functions build --outdir .wrangler-check-v3
 npx playwright install chromium
 npm run test:browser
 ```
@@ -24,7 +25,10 @@ The live design gate runs after the build. Set `VPM_DESIGN_AUDIT_URL` to the aud
 
 ```sh
 npx skills add knowhyai/videopromptmaker
-node skills/videopromptmaker/scripts/vpm-cli.mjs --track anime-drama --model seedance --idea "A courier finds a letter from tomorrow." --shots 3 --format md
+node scripts/vpm-cli.mjs --track anime-drama --model seedance --idea "A courier finds a letter from tomorrow." --shots 3 --format md
+node scripts/vpm-cli.mjs --mode remix --outline "Macro detail, short orbit, then held reveal." --topic "A travel cup unfolds on a picnic table." --track product-ad
+node scripts/vpm-cli.mjs --mode edit --edit-mode background-relight --idea "Relight the existing studio with a warm side key."
+node scripts/vpm-cli.mjs --clarify --idea "A short video"
 ```
 
 The installed CLI runs on Node.js 18 or later without npm dependencies or network calls. Editing the compiler requires `node scripts/pack-skill.mjs` to refresh the committed skill executable. The production build performs this step automatically.

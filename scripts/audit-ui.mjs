@@ -46,7 +46,15 @@ function htmlParts(html) {
   ];
 }
 
-for (const name of ['index.html', 'anime-drama/index.html', 'faceless/index.html', 'seedance/index.html', 'stick-figure/index.html', 'mcp/index.html', 'skill/index.html', 'guides/index.html']) {
+async function htmlFiles(directory = '') {
+  const entries = await readdir(join('dist', directory), { withFileTypes: true });
+  const children = await Promise.all(entries.map(entry => {
+    const name = join(directory, entry.name);
+    return entry.isDirectory() ? htmlFiles(name) : entry.name === 'index.html' ? [name] : [];
+  }));
+  return children.flat();
+}
+for (const name of (await htmlFiles()).sort()) {
   const html = await readFile(join('dist', name), 'utf8');
   for (const [index, part] of htmlParts(html).entries()) {
     if ([...part].length > limit) throw new Error(`${name} part ${index + 1} exceeds the audit size limit`);

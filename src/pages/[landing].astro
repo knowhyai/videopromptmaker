@@ -5,20 +5,32 @@ import Studio from '../components/Studio.astro';
 import Faq from '../components/Faq.astro';
 import { faqSchema, modelEditorial, type Editorial } from '../lib/editorial';
 import { trackEditorial } from '../lib/track-guides';
+import { newTrackEditorial, workflowEditorial } from '../lib/workflow-guides';
+import type { Workflow } from '../lib/workflows';
 import type { Track, Model } from '../lib/catalog';
 
 export function getStaticPaths() {
   return [
-    ...Object.entries(trackEditorial).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: id, model: 'seedance' } })),
+    ...Object.entries({ ...trackEditorial, ...newTrackEditorial }).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: id, model: 'seedance' } })),
+    ...Object.entries(workflowEditorial).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: id === 'viral-remix' ? 'pov-first-person' : 'cinematic', model: 'seedance', workflow: id } })),
     ...Object.entries(modelEditorial).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: 'cinematic', model: id } })),
   ];
 }
-const { editorial, track, model } = Astro.props as { editorial: Editorial; track: Track; model: Model };
+const { editorial, track, model, workflow } = Astro.props as { editorial: Editorial; track: Track; model: Model; workflow?: Workflow };
 const { title, description, sections, faq = [] } = editorial;
+const heroDescriptions: Record<string, string> = {
+  'pov-first-person': 'Direct through the eyes of your subject.',
+  'talking-pets': 'Give original pets a voice and a comic beat.',
+  'mystery-horror': 'Build tension around a clue and its consequence.',
+  'product-ad': 'Go from texture to feature to hero shot.',
+  'viral-remix': 'Keep the pacing. Shoot an original story.',
+  'scene-edit': 'Direct changes to props, style, lighting, and performance.',
+};
+
 ---
 <Site title={`${title} · VideoPromptMaker`} {description} schema={[faqSchema(faq)]}>
-  <Hero {title} {track} description="Frame each beat and copy model-ready prompts." />
-  <Studio {track} {model} />
+  <Hero {title} {track} description={heroDescriptions[Astro.params.landing ?? ''] ?? "Frame each beat and copy model-ready prompts."} art={workflow === 'scene-edit' ? '/scenes/edit-prop-product-swap-after.svg' : workflow === 'viral-remix' ? '/scenes/remix-pov-time-travel-2.svg' : undefined} />
+  <Studio {track} {model} {workflow} />
   <article class="shell editorial">
     <div class="reading section-rule">
       {sections.map(([heading, ...paragraphs]) => <section><h2>{heading}</h2>{paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}

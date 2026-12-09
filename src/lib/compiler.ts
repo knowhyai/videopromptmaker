@@ -17,6 +17,7 @@ export interface Direction {
 }
 
 const frames = {
+  pov: words('Eye-Level Subjective POV', '平视第一视角'),
   wide: words('Establishing Wide', '环境全景'),
   two: words('Medium Two-Shot', '中景双人'),
   close: words('Detail Close-Up', '细节特写'),
@@ -76,6 +77,30 @@ const notes = {
     light: words('Soft pastel fill, gentle shadows, rounded edges and a steady horizon.', '柔和粉彩补光、轻阴影、圆润边缘和平稳地平线。'),
     anchor: words('Use original, rounded child-friendly characters with a stable primary color, accessory, and softly lit setting.', '使用原创、圆润、适合儿童的角色，固定主色、配饰和柔和背景。'),
   },
+  'pov-first-person': {
+    frames: ['pov', 'pov', 'pov', 'pov', 'pov', 'pov', 'pov', 'pov'],
+    cues: [words('Start with a near-field sound heard from the viewer’s position.', '从观众位置可听到的近场声开场。'), words('Pan footsteps or breath with the viewpoint.', '让脚步与呼吸随主观视角移动。'), words('Hold local ambience through the reveal.', '揭示时保持现场环境底噪。')],
+    light: words('Motivated eye-level light, consistent exposure and horizon.', '有动机的平视光线，曝光与地平线保持稳定。'),
+    anchor: words('Lock eye height, the same left and right hands or paws, sleeve cuffs and travel direction.', '锁定眼睛高度、同样的左右手或爪、袖口及运动方向。'),
+  },
+  'talking-pets': {
+    frames: ['two', 'wide', 'close', 'close', 'shoulder', 'two', 'close', 'two'],
+    cues: [words('Give the first speaker one short line and leave a reaction beat.', '首位说话者只说一句，留出反应。'), words('Alternate speakers. Hold the listener’s mouth closed and sync the speaker’s muzzle.', '轮换说话角色，听者闭嘴，说话者口鼻吻合音节。'), words('Leave a beat before the punchline, then hold the reaction.', '包袱前停一拍，随后停留在反应。')],
+    light: words('Soft key and warm fill preserve fur markings and muzzle shape.', '柔和主光与暖补光保持毛色斑纹和口鼻形状。'),
+    anchor: words('Give each pet a fixed breed, fur pattern, ear silhouette, collar and distinct voice.', '给每只宠物固定品种、毛纹、耳部轮廓、项圈和独特声音。'),
+  },
+  'mystery-horror': {
+    frames: ['close', 'wide', 'shoulder', 'close', 'close', 'wide', 'shoulder', 'close'],
+    cues: [words('Open on a single anomaly with a quiet sound cue.', '用一个异常和轻微音效开场。'), words('Let sustained room tone build tension as the clue repeats.', '让持续环境声在重复线索时积累紧张。'), words('Drop the recurring sound for a controlled reveal.', '有节制地撤掉重复音效，揭开结果。')],
+    light: words('Low-key practical lighting, cool rim and readable shadow detail.', '低调现场光、冷色轮廓光和可辨暗部细节。'),
+    anchor: words('Fix the clue’s position, room geography and one motivated light source.', '固定线索位置、房间布局及一个有动机的光源。'),
+  },
+  'product-ad': {
+    frames: ['close', 'wide', 'close', 'overhead', 'close', 'two', 'close', 'low'],
+    cues: [words('Sync a small tactile sound to the first product detail.', '首个商品细节配一个轻微触感音。'), words('Use one concise, verifiable feature line over its demonstration.', '在演示时用一句简短可验证的功能旁白。'), words('Leave a clean hero hold for branding added in post.', '留出干净产品定格，品牌标志后期添加。')],
+    light: words('Raking macro key, controlled reflections and a defined rim on the silhouette.', '微距掠射主光、受控反射和清晰轮廓光。'),
+    anchor: words('Repeat reference geometry, surface finish, accurate color, and verified brand markings.', '保持参考品的形状、表面、准确颜色和已验证的品牌标记。'),
+  },
 } as const satisfies Record<Track, { frames: readonly Frame[]; cues: readonly Localized[]; light: Localized; anchor: Localized }>;
 
 export function defaults(track: Track = 'cinematic', model: Model = 'seedance'): Direction {
@@ -120,6 +145,10 @@ const trackActions = {
   'shorts-script': [words('Show a comparison or question within the first three seconds.', '前三秒展示对比或问题。'), words('Show a single actionable step or change for the viewer to follow.', '展示观众可以跟随的一个操作步骤或变化。'), words('Repeat the opening angle for the payoff, then leave room for the CTA.', '用开场机位表现结果，再留出行动提示空间。')],
   'stick-figure': [words('Open with a clean anticipation pose and a readable prop silhouette.', '用清晰的预备姿势和道具剪影开场。'), words('Move through one exaggerated contact pose while preserving limb count.', '用一个夸张的接触姿势表现动作，保持肢体数量。'), words('Hold a strong end pose on the plain background.', '在干净背景上停留展示有力的结束姿态。')],
   'kids-animation': [words('Begin at eye level with a welcoming expression and gentle movement.', '以平视暖心表情和柔和动作开场。'), words('Show one simple, safe gesture and leave a pause to follow it.', '展示一个简单安全的动作，并给观众留出理解停顿。'), words('Hold a friendly resolution in soft light with steady motion.', '在柔和光线和稳定动作中停留展示亲切结局。')],
+  'pov-first-person': [words('Start with the viewer noticing something within reach.', '从视角人物发现触手可及的物件开场。'), words('Follow head movement and motivated hand contact from the same eye height.', '跟随头部动作和有动机的手部接触，保持同样的眼睛高度。'), words('Let the viewer’s gaze settle on what changed.', '让视线落在变化后的事物上。')],
+  'talking-pets': [words('Frame the speaking pet and keep its partner readable.', '框住说话者，同时保证同伴清晰。'), words('Use eyeline and a snappy reply to turn the setup.', '用视线配合短促回答形成转折。'), words('Hold the listener’s reaction after the punchline.', '笑点后停留在听者的反应。')],
+  'mystery-horror': [words('Make one impossible detail legible without explaining it.', '清晰展示一个不合常理的细节，暂不解释。'), words('Repeat the clue with one changed condition and hold on the difference.', '重复线索，改变一个条件并停留在差异上。'), words('Reveal the consequence in the established geography.', '在已建立的空间里揭示后果。')],
+  'product-ad': [words('Start in macro on a distinct texture or finish.', '用与众不同的纹理或表面微距开场。'), words('Show one product feature with a physical interaction or measured rotation.', '通过物理互动或平稳转动展示一项产品特性。'), words('Hold a clean hero angle with readable silhouette and room for post graphics.', '保留清晰轮廓和后期图形空间，停留在商品主角度。')],
 };
 
 interface VideoParts {
@@ -155,15 +184,21 @@ function localized(language: Direction['language'], render: (language: Language)
   return language === 'both' ? `EN\n${render('en')}\n\n中文\n${render('zh')}` : render(language);
 }
 
-export function compileStoryboard(input: Record<string, unknown>) {
+export interface StoryboardStructure {
+  boundaries: readonly [number, number, number, number];
+  motions: readonly [Localized, Localized, Localized];
+  beats: readonly [Localized, Localized, Localized];
+}
+
+export function compileStoryboard(input: Record<string, unknown>, structure?: StoryboardStructure) {
   const direction = parseDirection(input);
   const { track, model, idea, shots, ratio, style, language } = direction;
   const selected = tracks[track];
   const profile = notes[track];
-  const starter = selected.starters.find(preset => Object.values(preset.idea).includes(idea));
+  const starter = structure ? undefined : selected.starters.find(preset => Object.values(preset.idea).includes(idea));
   const voice = starter && starterVoice[starter.label];
   const total = durations[shots];
-  const openingDuration = track === 'faceless' || track === 'shorts-script' ? 3 : total / shots;
+  const openingDuration = ['faceless', 'shorts-script', 'pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad'].includes(track) ? 3 : total / shots;
   const segments = idea.split(/(?:[。！？!?；;]+|(?<=\.)\s+|，|,\s+|\s+then\s+|然后|随后)/iu).map(segment => segment.trim()).filter(Boolean);
   const anchor = localized(language, lang => [
     starter?.anchor[lang] ?? `${profile.anchor[lang]} ${lang === 'zh' ? '故事设定' : 'Premise'}: “${idea}”`,
@@ -175,27 +210,29 @@ export function compileStoryboard(input: Record<string, unknown>) {
   const guard = localized(language, lang => `${lang === 'zh' ? '排除：' : 'Avoid: '}${guardFor(lang)}`);
 
   const timeline = phaseOrders[shots].map((phase, index) => {
-    const boundary = (position: number) => position === 0 ? 0 : Math.round(openingDuration + (total - openingDuration) * (position - 1) / (shots - 1));
+    const boundary = (position: number) => structure?.boundaries[position] ?? (position === 0 ? 0 : Math.round(openingDuration + (total - openingDuration) * (position - 1) / (shots - 1)));
     const start = boundary(index);
     const end = boundary(index + 1);
     const id = String(index + 1).padStart(2, '0');
     const time = `${timecode(start)}–${timecode(end)}`;
     const act = phase < 2 ? 0 : phase < 6 ? 1 : 2;
     const frame = profile.frames[phase];
-    const motion = movements[track === 'kids-animation' && direction.energy === 'viral' ? 'calm' : direction.energy][act];
-    const lens = frame === 'close' ? 85 : frame === 'wide' ? 24 : frame === 'two' ? 50 : 35;
+    const motion = structure?.motions[act] ?? movements[track === 'kids-animation' && direction.energy === 'viral' ? 'calm' : direction.energy][act];
+    const lens = frame === 'pov' ? 28 : frame === 'close' ? 85 : frame === 'wide' ? 24 : frame === 'two' ? 50 : 35;
     const framing = (lang: Language) => `${frames[frame][lang]} · ${lens}mm · ${motion[lang]} · ${ratio}`;
     const subjectBeat = (lang: Language) => {
       const segment = segments[Math.round((segments.length - 1) * index / (shots - 1))] ?? idea;
       return starter?.scenes[act][lang] ?? `“${segment}”`;
     };
     const coreBeat = phase === 0 || phase === 4 || phase === 7;
-    const action = (lang: Language) => coreBeat && starter
+    const action = (lang: Language) => structure
+      ? `${structure.beats[act][lang]} ${subjectBeat(lang)} ${trackActions[track][act][lang]}`
+      : coreBeat && starter
       ? `${subjectBeat(lang)} ${trackActions[track][act][lang]}`
       : `${phaseInstructions[phase][lang]} ${subjectBeat(lang)} ${trackActions[track][act][lang]}`;
     const audio = (lang: Language) => {
       const line = coreBeat ? voice?.[lang][act] : undefined;
-      const spoken = track === 'anime-drama' ? words('Dialogue', '对白') : words('Voiceover', '旁白');
+      const spoken = track === 'anime-drama' || track === 'talking-pets' ? words('Dialogue', '对白') : words('Voiceover', '旁白');
       return line ? `${profile.cues[act][lang]} ${spoken[lang]}: ${line}` : profile.cues[act][lang];
     };
     const firstFrame = localized(language, lang => lang === 'zh'
@@ -256,6 +293,10 @@ export const trackTools: Record<Track, string> = {
   'shorts-script': 'compile_shorts_script_shots',
   'stick-figure': 'compile_stick_figure_animation',
   'kids-animation': 'compile_kids_animation_storyboard',
+  'pov-first-person': 'compile_pov_first_person',
+  'talking-pets': 'compile_talking_pets_skit',
+  'mystery-horror': 'compile_mystery_horror_story',
+  'product-ad': 'compile_product_ad_commercial',
 };
 
 export function storyboardCall(direction: Direction) {

@@ -1,11 +1,11 @@
 ---
-import { sceneArt } from '../lib/filmstrip';
+import { heroArt } from '../lib/filmstrip';
 import type { Track } from '../lib/catalog';
-interface Props { title: string; description: string; track?: Track }
-const { title, description, track = 'cinematic' } = Astro.props;
+interface Props { title: string; description: string; track?: Track; art?: string }
+const { title, description, track = 'cinematic', art = heroArt(track) } = Astro.props;
 ---
 <section class="hero">
-  <img class="hero-art" data-hero-art src={sceneArt(track)} width="640" height="360" alt="" fetchpriority="high" />
+  <img class="hero-art" data-hero-art src={art} width="640" height="360" alt="" fetchpriority="high" />
   <div class="shell hero-inner">
     <h1>{title}</h1>
     <p>{description}</p>

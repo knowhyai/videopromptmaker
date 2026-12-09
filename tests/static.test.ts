@@ -32,6 +32,16 @@ describe('production static output', () => {
     expect(home).toContain('"@type":"SoftwareApplication"');
     expect(home).toContain('"@type":"FAQPage"');
   });
+  it('publishes the six pre-selected interactive landings in the sitemap and llms guide', () => {
+    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const routes = ['pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad', 'viral-remix', 'scene-edit'];
+    expect(publicPaths).toHaveLength(25);
+    for (const id of routes) {
+      expect(llms).toContain(`https://videopromptmaker.com/${id}/`);
+      const html = readFileSync(`dist/${id}/index.html`, 'utf8');
+      expect(html).toContain(id === 'viral-remix' || id === 'scene-edit' ? `data-workflow="${id}"` : `data-track="${id}"`);
+    }
+  });
   it('keeps each track guide between 600 and 800 words', () => {
     for (const [track, guide] of Object.entries(trackEditorial)) {
       const count = guide.sections.flat().join(' ').trim().split(/\s+/).length;

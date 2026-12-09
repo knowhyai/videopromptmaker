@@ -1,8 +1,7 @@
-const pair = (en: string, zh: string) => ({ en, zh });
-const starter = (label: string, idea: string, zh: string, anchor: string, anchorZh: string, opening: string, middle: string, ending: string, openingZh: string, middleZh: string, endingZh: string) => ({
-  label, idea: pair(idea, zh), anchor: pair(anchor, anchorZh),
-  scenes: [pair(opening, openingZh), pair(middle, middleZh), pair(ending, endingZh)],
-});
+import { creatorTracks } from './creator-tracks';
+import { pair, starter } from './track-content';
+
+export { creatorTracks };
 
 export const tracks = {
   cinematic: {
@@ -77,6 +76,7 @@ export const tracks = {
       starter('The shared umbrella', 'A hedgehog shares a big leaf umbrella with a tiny frog.', '小刺猬与小青蛙共享一把大叶子雨伞。', 'Round soft felt hedgehog, green frog, one oversized lime leaf, pale peach boots.', '圆圆的软毡小刺猬、绿青蛙、一片大绿叶、浅桃色靴子。', 'The frog watches light drops land beside its toes.', 'The hedgehog lowers the broad leaf to make room for the frog.', 'They sit side by side beneath the leaf and watch small ripples fade.', '小青蛙看着微雨落在脚边。', '小刺猬放低大叶给青蛙留出空间。', '它们在叶下并排坐着，看涟漪慢慢散去。'),
     ],
   },
+  ...creatorTracks,
 } as const;
 
 export const models = {

@@ -4,7 +4,7 @@
 // src/lib/cli.ts
 import { parseArgs } from "node:util";
 
-// src/lib/catalog.ts
+// src/lib/track-content.ts
 var pair = (en, zh) => ({ en, zh });
 var starter = (label, idea, zh, anchor, anchorZh, opening, middle, ending, openingZh, middleZh, endingZh) => ({
   label,
@@ -12,6 +12,72 @@ var starter = (label, idea, zh, anchor, anchorZh, opening, middle, ending, openi
   anchor: pair(anchor, anchorZh),
   scenes: [pair(opening, openingZh), pair(middle, middleZh), pair(ending, endingZh)]
 });
+
+// src/lib/creator-tracks.ts
+var creatorTracks = {
+  "pov-first-person": {
+    label: "POV First-Person",
+    short: "POV First-Person",
+    icon: "pov",
+    ratio: "9:16",
+    description: "Direct a first-person short with eye-level framing and visible physical reactions.",
+    styles: [pair("Immersive 35mm", "\u6C89\u6D78\u5F0F35\u6BEB\u7C73"), pair("Helmet Cam", "\u5934\u76D4\u76F8\u673A"), pair("Ground-Level POV", "\u4F4E\u673A\u4F4D\u4E3B\u89C2\u89C6\u89D2")],
+    lock: pair("Stay at the viewpoint character\u2019s eye height; repeat sleeve and hand details, grip, and direction of travel.", "\u56FA\u5B9A\u4E3B\u89D2\u773C\u775B\u9AD8\u5EA6\uFF0C\u4FDD\u6301\u8896\u53E3\u3001\u624B\u90E8\u3001\u63E1\u59FF\u53CA\u79FB\u52A8\u65B9\u5411\u4E00\u81F4\u3002"),
+    guard: pair("third-person cuts, detached hands, floating camera, sudden perspective changes", "\u7B2C\u4E09\u4EBA\u79F0\u5207\u955C\u3001\u6F02\u6D6E\u53CC\u624B\u3001\u60AC\u6D6E\u76F8\u673A\u3001\u900F\u89C6\u7A81\u53D8"),
+    starters: [
+      starter("Wake up in 1348", "POV: You wake up in 1348 as a market bell rings beyond a shutter.", "\u7B2C\u4E00\u89C6\u89D2\uFF1A\u4F60\u57281348\u5E74\u9192\u6765\uFF0C\u767E\u53F6\u7A97\u5916\u54CD\u8D77\u96C6\u5E02\u949F\u58F0\u3002", "Flax sleeves and two soot-smudged hands; a timber room opening onto a wet market lane.", "\u4E9A\u9EBB\u8896\u53E3\u548C\u6CBE\u7070\u7684\u53CC\u624B\uFF0C\u6728\u5C4B\u5916\u63A5\u6E7F\u6F09\u6F09\u7684\u96C6\u5E02\u5C0F\u5DF7\u3002", "Your hand slips into a sliver of dawn light.", "You push open the shutter toward the bell.", "You look down into the waking market.", "\u4F60\u7684\u624B\u4F38\u5165\u4E00\u7EBF\u6668\u5149\u3002", "\u4F60\u5FAA\u7740\u949F\u58F0\u63A8\u5F00\u767E\u53F6\u7A97\u3002", "\u4F60\u4F4E\u5934\u770B\u89C1\u82CF\u9192\u7684\u96C6\u5E02\u3002"),
+      starter("Orbital repair", "An astronaut reaches for a drifting tether above Earth.", "\u5B87\u822A\u5458\u5728\u5730\u7403\u4E0A\u7A7A\u4F38\u624B\u6293\u4F4F\u6F02\u6D6E\u7684\u5B89\u5168\u7EF3\u3002", "White gloves, orange cuff, short silver tether, Earth below the visor.", "\u767D\u624B\u5957\u3001\u6A59\u8896\u53E3\u3001\u77ED\u94F6\u8272\u5B89\u5168\u7EF3\uFF0C\u9762\u7F69\u4E0B\u65B9\u53EF\u89C1\u5730\u7403\u3002", "The tether floats past your glove.", "You steady one hand on the rail.", "The clip closes under your thumb.", "\u5B89\u5168\u7EF3\u98D8\u8FC7\u624B\u5957\u3002", "\u4F60\u7528\u4E00\u53EA\u624B\u6276\u7A33\u6276\u680F\u3002", "\u642D\u6263\u5728\u62C7\u6307\u4E0B\u5408\u4E0A\u3002"),
+      starter("Rooftop cat", "A stray cat crosses tiled roofs at dawn to find breakfast.", "\u4E00\u53EA\u6D41\u6D6A\u732B\u6E05\u6668\u7A7F\u8FC7\u74E6\u5C4B\u9876\u5BFB\u627E\u65E9\u9910\u3002", "Low feline eye level, white left paw and copper roof tiles.", "\u4F4E\u732B\u773C\u89C6\u89D2\u3001\u767D\u8272\u5DE6\u524D\u722A\u4E0E\u94DC\u8272\u74E6\u7247\u3002", "Your white paw tests a warm tile.", "Your view dips and rises across a narrow gap.", "You spot a bowl below a skylight.", "\u4F60\u7684\u767D\u722A\u8E29\u4E0A\u6696\u74E6\u7247\u3002", "\u89C6\u89D2\u8D77\u4F0F\u8D8A\u8FC7\u72ED\u7A84\u7F1D\u9699\u3002", "\u4F60\u770B\u89C1\u5929\u7A97\u4E0B\u7684\u4E00\u53EA\u7897\u3002")
+    ]
+  },
+  "talking-pets": {
+    label: "Talking Pets",
+    short: "Talking Pets",
+    icon: "pets",
+    ratio: "9:16",
+    description: "Stage comic dialogue and reaction shots for original anthropomorphic pets.",
+    styles: [pair("Soft 3D Comedy", "\u67D4\u548C\u4E09\u7EF4\u559C\u5267"), pair("Felt Sitcom", "\u6BE1\u5E03\u60C5\u666F\u559C\u5267"), pair("Cel Pet Comedy", "\u8D5B\u7490\u73DE\u840C\u5BA0\u559C\u5267")],
+    lock: pair("Repeat breed, fur markings, ear shapes, scale and collar. Match each line to a single speaker.", "\u4FDD\u6301\u54C1\u79CD\u3001\u6BDB\u8272\u6591\u7EB9\u3001\u8033\u5F62\u3001\u6BD4\u4F8B\u4E0E\u9879\u5708\u3002\u6BCF\u53E5\u53F0\u8BCD\u56FA\u5B9A\u4E00\u4E2A\u8BF4\u8BDD\u89D2\u8272\u3002"),
+    guard: pair("breed drift, changing markings, human teeth, simultaneous dialogue, misaligned lip sync", "\u54C1\u79CD\u6F02\u79FB\u3001\u82B1\u7EB9\u53D8\u5316\u3001\u4EBA\u7C7B\u7259\u9F7F\u3001\u540C\u65F6\u8BF4\u8BDD\u3001\u53E3\u578B\u9519\u4F4D"),
+    starters: [
+      starter("The snack audit", "A tabby cat audits a corgi\u2019s suspiciously empty snack jar.", "\u864E\u6591\u732B\u5BA1\u67E5\u67EF\u57FA\u79BB\u5947\u53D8\u7A7A\u7684\u96F6\u98DF\u7F50\u3002", "Orange tabby with white chin and blue collar; tan corgi with white blaze and red collar.", "\u767D\u4E0B\u5DF4\u84DD\u9879\u5708\u7684\u6A58\u864E\u6591\u732B\uFF0C\u767D\u989D\u7EB9\u7EA2\u9879\u5708\u7684\u9EC4\u67EF\u57FA\u3002", "The tabby tips the empty jar. \u201CInventory?\u201D", "The corgi hides a crumb. \u201CStill counting.\u201D", "The tabby points at the crumb. \u201CCount that.\u201D", "\u864E\u6591\u732B\u5012\u8F6C\u7A7A\u7F50\uFF1A\u201C\u5E93\u5B58\uFF1F\u201D", "\u67EF\u57FA\u85CF\u8D77\u788E\u5C51\uFF1A\u201C\u8FD8\u5728\u76D8\u70B9\u3002\u201D", "\u732B\u6307\u5411\u788E\u5C51\uFF1A\u201C\u628A\u90A3\u4E2A\u4E5F\u7B97\u4E0A\u3002\u201D"),
+      starter("Window meeting", "A black cat reports a bird sighting at a very serious window meeting.", "\u4E00\u53EA\u9ED1\u732B\u5728\u4E00\u672C\u6B63\u7ECF\u7684\u7A97\u8FB9\u4F1A\u8BAE\u4E0A\u62A5\u544A\u53D1\u73B0\u5C0F\u9E1F\u3002", "Black shorthair, green eyes, white toe and round window.", "\u77ED\u6BDB\u9ED1\u732B\u3001\u7EFF\u773C\u3001\u4E00\u53EA\u767D\u8DBE\u4E0E\u5706\u7A97\u3002", "The cat taps the glass. \u201CVisitor.\u201D", "A bird lands. \u201CWithout an appointment.\u201D", "The bird flies away. \u201CMeeting adjourned.\u201D", "\u732B\u8F7B\u78B0\u73BB\u7483\uFF1A\u201C\u6709\u8BBF\u5BA2\u3002\u201D", "\u5C0F\u9E1F\u843D\u4E0B\uFF1A\u201C\u6CA1\u9884\u7EA6\u3002\u201D", "\u9E1F\u98DE\u8D70\uFF1A\u201C\u6563\u4F1A\u3002\u201D"),
+      starter("Laundry coach", "A poodle gives a pep talk to a sock that keeps falling.", "\u8D35\u5BBE\u72AC\u4E3A\u4E00\u53EA\u603B\u6389\u4E0B\u53BB\u7684\u889C\u5B50\u52A0\u6CB9\u6253\u6C14\u3002", "Cream curly poodle, plum bow, one striped sock.", "\u7C73\u767D\u5377\u6BDB\u8D35\u5BBE\u72AC\u3001\u6885\u8272\u8774\u8776\u7ED3\u4E0E\u4E00\u53EA\u6761\u7EB9\u889C\u3002", "The poodle lifts the sock. \u201CReady?\u201D", "It slides off the basket. \u201CGood effort.\u201D", "The poodle wears it as a hat. \u201CPromotion.\u201D", "\u72D7\u4E3E\u8D77\u889C\u5B50\uFF1A\u201C\u51C6\u5907\u597D\u4E86\u5417\uFF1F\u201D", "\u889C\u5B50\u6ED1\u843D\uFF1A\u201C\u591F\u52AA\u529B\u4E86\u3002\u201D", "\u72D7\u628A\u5B83\u6234\u4E0A\u5934\uFF1A\u201C\u4F60\u5347\u804C\u4E86\u3002\u201D")
+    ]
+  },
+  "mystery-horror": {
+    label: "Mystery & Horror",
+    short: "Mystery & Horror",
+    icon: "mystery",
+    ratio: "9:16",
+    description: "Build suspense around a visual clue, an eerie pattern and its consequence.",
+    styles: [pair("Low-Key Gothic", "\u4F4E\u8C03\u54E5\u7279"), pair("Found Footage", "\u4F2A\u7EAA\u5F55\u5F71\u50CF"), pair("Archive Noir", "\u6863\u6848\u9ED1\u8272\u7535\u5F71")],
+    lock: pair("Keep clue location, room geography, darkness level, and rim-light direction continuous.", "\u4FDD\u6301\u7EBF\u7D22\u4F4D\u7F6E\u3001\u623F\u95F4\u5E03\u5C40\u3001\u6697\u90E8\u4EAE\u5EA6\u4E0E\u8F6E\u5ED3\u5149\u65B9\u5411\u8FDE\u8D2F\u3002"),
+    guard: pair("gratuitous gore, empty jump cuts, shifting clue placement, crushed shadows", "\u65E0\u610F\u4E49\u8840\u8165\u3001\u65E0\u52A8\u673A\u8DF3\u5207\u3001\u7EBF\u7D22\u4F4D\u7F6E\u53D8\u5316\u3001\u6697\u90E8\u6B7B\u9ED1"),
+    starters: [
+      starter("Room 13 rings", "An empty hotel room rings its bell each time the hallway light goes out.", "\u8D70\u5ECA\u706F\u6BCF\u6B21\u7184\u706D\uFF0C\u7A7A\u9152\u5E97\u5BA2\u623F\u5C31\u54CD\u94C3\u3002", "Quiet green hallway, red bell cord, room 13 brass plate and cool left rim light.", "\u5B89\u9759\u7684\u7EFF\u8D70\u5ECA\u3001\u7EA2\u8272\u94C3\u7EF3\u300113\u53F7\u9EC4\u94DC\u95E8\u724C\u4E0E\u5DE6\u4FA7\u51B7\u8F6E\u5ED3\u5149\u3002", "A bell rings in the unlit hallway.", "The red cord moves under the door.", "The light returns and the cord goes taut.", "\u672A\u4EAE\u706F\u7684\u8D70\u5ECA\u4E2D\u94C3\u58F0\u54CD\u8D77\u3002", "\u7EA2\u8272\u94C3\u7EF3\u5728\u95E8\u4E0B\u79FB\u52A8\u3002", "\u706F\u5149\u91CD\u4EAE\uFF0C\u94C3\u7EF3\u7A81\u7136\u7EF7\u7D27\u3002"),
+      starter("The missing minute", "An archivist discovers the same missing minute in three station clocks.", "\u6863\u6848\u5458\u53D1\u73B0\u4E09\u53EA\u8F66\u7AD9\u65F6\u949F\u90FD\u5C11\u4E86\u4E00\u5206\u949F\u3002", "Three brass clocks, a gray glove, pale moonlit archive.", "\u4E09\u53EA\u9EC4\u94DC\u65F6\u949F\u3001\u7070\u624B\u5957\u4E0E\u6DE1\u6708\u5149\u6863\u6848\u5BA4\u3002", "A clock jumps across one tick.", "Two more hands skip at once.", "A stopped watch still shows the missing minute.", "\u65F6\u949F\u8DF3\u8FC7\u4E00\u683C\u3002", "\u53E6\u5916\u4E24\u53EA\u6307\u9488\u540C\u65F6\u8DF3\u52A8\u3002", "\u4E00\u5757\u505C\u6446\u6000\u8868\u8FD8\u663E\u793A\u7F3A\u5931\u7684\u90A3\u4E00\u5206\u949F\u3002"),
+      starter("Lantern rule", "A caretaker must keep a lantern below the ferry rail until fog clears.", "\u96FE\u6563\u524D\uFF0C\u7BA1\u7406\u5458\u5FC5\u987B\u8BA9\u706F\u7B3C\u4F4E\u4E8E\u6E21\u8239\u680F\u6746\u3002", "Amber lantern, dark iron rail and silver river fog.", "\u7425\u73C0\u706F\u7B3C\u3001\u9ED1\u94C1\u680F\u6746\u548C\u94F6\u8272\u6CB3\u96FE\u3002", "A lantern approaches the rail.", "A second light moves inside the fog.", "The caretaker lowers the lantern as both lights fade.", "\u706F\u7B3C\u9760\u8FD1\u680F\u6746\u3002", "\u96FE\u4E2D\u53E6\u4E00\u4E2A\u5149\u70B9\u79FB\u52A8\u3002", "\u7BA1\u7406\u5458\u653E\u4F4E\u706F\u7B3C\uFF0C\u4E24\u70B9\u5149\u9010\u6E10\u6D88\u5931\u3002")
+    ]
+  },
+  "product-ad": {
+    label: "Product Ad",
+    short: "Product Ad",
+    icon: "product",
+    ratio: "9:16",
+    description: "Build an e-commerce commercial with tactile macro inserts and a clean hero reveal.",
+    styles: [pair("Sculptural Studio", "\u96D5\u5851\u611F\u68DA\u62CD"), pair("Lifestyle Light", "\u751F\u6D3B\u65B9\u5F0F\u5149\u7EBF"), pair("Glass & Chrome", "\u73BB\u7483\u4E0E\u94EC")],
+    lock: pair("Preserve dimensions, material finish, label placement, and verified product details across shots.", "\u8DE8\u955C\u5934\u4FDD\u6301\u5C3A\u5BF8\u3001\u6750\u8D28\u8868\u9762\u3001\u6807\u7B7E\u4F4D\u7F6E\u4E0E\u5DF2\u786E\u8BA4\u7684\u4EA7\u54C1\u7EC6\u8282\u3002"),
+    guard: pair("invented claims, warped label, changing product geometry, impossible reflections", "\u865A\u6784\u529F\u6548\u3001\u6807\u7B7E\u53D8\u5F62\u3001\u4EA7\u54C1\u51E0\u4F55\u6F02\u79FB\u3001\u4E0D\u53EF\u80FD\u7684\u53CD\u5C04"),
+    starters: [
+      starter("Cobalt bottle", "Show a cobalt refillable bottle moving from macro detail to a studio hero reveal.", "\u4EE5\u5FAE\u8DDD\u7EC6\u8282\u5F00\u573A\uFF0C\u5C55\u793A\u4E00\u53EA\u94B4\u84DD\u8272\u53EF\u91CD\u590D\u704C\u88C5\u74F6\u7684\u68DA\u62CD\u4E3B\u955C\u5934\u3002", "Unbranded matte cobalt cylinder, brushed cap, black plinth.", "\u65E0\u54C1\u724C\u54D1\u5149\u94B4\u84DD\u5706\u74F6\u3001\u62C9\u4E1D\u74F6\u76D6\u4E0E\u9ED1\u8272\u5C55\u53F0\u3002", "A narrow highlight sweeps the brushed cap.", "The bottle turns to show its blue finish.", "The bottle settles above a clean plinth.", "\u72ED\u957F\u9AD8\u5149\u626B\u8FC7\u62C9\u4E1D\u74F6\u76D6\u3002", "\u74F6\u8EAB\u8F6C\u52A8\uFF0C\u9732\u51FA\u84DD\u8272\u8868\u9762\u3002", "\u74F6\u5B50\u505C\u5728\u5E72\u51C0\u5C55\u53F0\u4E0A\u65B9\u3002"),
+      starter("Pocket speaker", "Reveal a pocket speaker with tactile mesh and one motion-controlled spotlight.", "\u7528\u53EF\u63A7\u805A\u5149\u706F\u5C55\u793A\u6709\u7EC7\u7F51\u8D28\u611F\u7684\u53E3\u888B\u97F3\u7BB1\u3002", "Charcoal mesh, rounded edges, single amber dial.", "\u6DF1\u7070\u7EC7\u7F51\u3001\u5706\u89D2\u4E0E\u5355\u4E2A\u7425\u73C0\u8272\u65CB\u94AE\u3002", "A grazing light reveals the weave.", "A thumb rotates the amber dial.", "The speaker holds on a stone shelf.", "\u63A0\u5149\u663E\u51FA\u7F16\u7EC7\u7EB9\u7406\u3002", "\u62C7\u6307\u8F6C\u52A8\u7425\u73C0\u8272\u65CB\u94AE\u3002", "\u97F3\u7BB1\u505C\u5728\u77F3\u67B6\u4E0A\u3002"),
+      starter("Trail shoe", "Introduce a trail shoe from tread texture to early-morning lifestyle use.", "\u4ECE\u978B\u5E95\u7EB9\u7406\u5230\u6E05\u6668\u6237\u5916\u573A\u666F\uFF0C\u4ECB\u7ECD\u4E00\u53EA\u8D8A\u91CE\u978B\u3002", "Cream trail shoe, burnt-orange laces, deep graphite tread.", "\u7C73\u8272\u8D8A\u91CE\u978B\u3001\u7126\u6A59\u8272\u978B\u5E26\u4E0E\u6DF1\u7070\u978B\u5E95\u3002", "Side light traces the rubber tread.", "Orange laces tighten under a hand.", "The shoe lands on a sunlit rock.", "\u4FA7\u5149\u52FE\u51FA\u6A61\u80F6\u7EB9\u7406\u3002", "\u624B\u6536\u7D27\u6A59\u8272\u978B\u5E26\u3002", "\u978B\u843D\u5728\u6709\u9633\u5149\u7684\u77F3\u5934\u4E0A\u3002")
+    ]
+  }
+};
+
+// src/lib/catalog.ts
 var tracks = {
   cinematic: {
     label: "Multi-Model Cinematic",
@@ -102,7 +168,8 @@ var tracks = {
       starter("Counting clouds", "A sleepy bear and a bird count three cloud shapes together.", "\u72AF\u56F0\u7684\u5C0F\u718A\u4E0E\u5C0F\u9E1F\u4E00\u8D77\u6570\u4E09\u6735\u4E0D\u540C\u5F62\u72B6\u7684\u4E91\u3002", "Round cream bear, small yellow bird, soft blue watercolor sky.", "\u5706\u6EDA\u6EDA\u7684\u7C73\u8272\u5C0F\u718A\u3001\u5C0F\u9EC4\u9E1F\u3001\u6D45\u84DD\u6C34\u5F69\u5929\u7A7A\u3002", "The bird points to a rounded cloud.", "Two more clouds drift in, with clear space between their soft shapes.", "The bear counts the three clouds with the bird and settles into the grass.", "\u5C0F\u9E1F\u6307\u5411\u4E00\u6735\u5706\u4E91\u3002", "\u53E6\u4E24\u6735\u4E91\u6162\u6162\u98D8\u6765\uFF0C\u8F6E\u5ED3\u67D4\u548C\u800C\u5F7C\u6B64\u5206\u660E\u3002", "\u5C0F\u718A\u4E0E\u5C0F\u9E1F\u6570\u5B8C\u4E09\u6735\u4E91\uFF0C\u5728\u8349\u5730\u4E0A\u5750\u597D\u3002"),
       starter("The shared umbrella", "A hedgehog shares a big leaf umbrella with a tiny frog.", "\u5C0F\u523A\u732C\u4E0E\u5C0F\u9752\u86D9\u5171\u4EAB\u4E00\u628A\u5927\u53F6\u5B50\u96E8\u4F1E\u3002", "Round soft felt hedgehog, green frog, one oversized lime leaf, pale peach boots.", "\u5706\u5706\u7684\u8F6F\u6BE1\u5C0F\u523A\u732C\u3001\u7EFF\u9752\u86D9\u3001\u4E00\u7247\u5927\u7EFF\u53F6\u3001\u6D45\u6843\u8272\u9774\u5B50\u3002", "The frog watches light drops land beside its toes.", "The hedgehog lowers the broad leaf to make room for the frog.", "They sit side by side beneath the leaf and watch small ripples fade.", "\u5C0F\u9752\u86D9\u770B\u7740\u5FAE\u96E8\u843D\u5728\u811A\u8FB9\u3002", "\u5C0F\u523A\u732C\u653E\u4F4E\u5927\u53F6\u7ED9\u9752\u86D9\u7559\u51FA\u7A7A\u95F4\u3002", "\u5B83\u4EEC\u5728\u53F6\u4E0B\u5E76\u6392\u5750\u7740\uFF0C\u770B\u6D9F\u6F2A\u6162\u6162\u6563\u53BB\u3002")
     ]
-  }
+  },
+  ...creatorTracks
 };
 var models = {
   seedance: { label: "Seedance", name: "Seedance 2.0 / 2.5 \xB7 \u5373\u68A6", syntax: "Timed shot blocks \u2192 recurring subject anchor \u2192 action and camera \u2192 sound and cut continuity" },
@@ -142,6 +209,7 @@ var starterVoice = {
 // src/lib/compiler.ts
 var words = (en, zh) => ({ en, zh });
 var frames = {
+  pov: words("Eye-Level Subjective POV", "\u5E73\u89C6\u7B2C\u4E00\u89C6\u89D2"),
   wide: words("Establishing Wide", "\u73AF\u5883\u5168\u666F"),
   two: words("Medium Two-Shot", "\u4E2D\u666F\u53CC\u4EBA"),
   close: words("Detail Close-Up", "\u7EC6\u8282\u7279\u5199"),
@@ -202,6 +270,30 @@ var notes = {
     cues: [words("Soft ambience and one friendly narrator; describe the visible object slowly.", "\u67D4\u548C\u73AF\u5883\u58F0\u4E0E\u4E00\u4F4D\u4EB2\u5207\u65C1\u767D\uFF0C\u7F13\u6162\u8BF4\u51FA\u753B\u9762\u4E2D\u7684\u7269\u4EF6\u3002"), words("Leave a pause for a preschool viewer to answer a simple question.", "\u63D0\u51FA\u7B80\u5355\u95EE\u9898\uFF0C\u505C\u987F\u8BA9\u5E7C\u513F\u4F5C\u7B54\u3002"), words("Repeat the simple learning word and fade the music gently.", "\u91CD\u590D\u7B80\u5355\u5B66\u4E60\u8BCD\uFF0C\u97F3\u4E50\u8F7B\u8F7B\u6DE1\u51FA\u3002")],
     light: words("Soft pastel fill, gentle shadows, rounded edges and a steady horizon.", "\u67D4\u548C\u7C89\u5F69\u8865\u5149\u3001\u8F7B\u9634\u5F71\u3001\u5706\u6DA6\u8FB9\u7F18\u548C\u5E73\u7A33\u5730\u5E73\u7EBF\u3002"),
     anchor: words("Use original, rounded child-friendly characters with a stable primary color, accessory, and softly lit setting.", "\u4F7F\u7528\u539F\u521B\u3001\u5706\u6DA6\u3001\u9002\u5408\u513F\u7AE5\u7684\u89D2\u8272\uFF0C\u56FA\u5B9A\u4E3B\u8272\u3001\u914D\u9970\u548C\u67D4\u548C\u80CC\u666F\u3002")
+  },
+  "pov-first-person": {
+    frames: ["pov", "pov", "pov", "pov", "pov", "pov", "pov", "pov"],
+    cues: [words("Start with a near-field sound heard from the viewer\u2019s position.", "\u4ECE\u89C2\u4F17\u4F4D\u7F6E\u53EF\u542C\u5230\u7684\u8FD1\u573A\u58F0\u5F00\u573A\u3002"), words("Pan footsteps or breath with the viewpoint.", "\u8BA9\u811A\u6B65\u4E0E\u547C\u5438\u968F\u4E3B\u89C2\u89C6\u89D2\u79FB\u52A8\u3002"), words("Hold local ambience through the reveal.", "\u63ED\u793A\u65F6\u4FDD\u6301\u73B0\u573A\u73AF\u5883\u5E95\u566A\u3002")],
+    light: words("Motivated eye-level light, consistent exposure and horizon.", "\u6709\u52A8\u673A\u7684\u5E73\u89C6\u5149\u7EBF\uFF0C\u66DD\u5149\u4E0E\u5730\u5E73\u7EBF\u4FDD\u6301\u7A33\u5B9A\u3002"),
+    anchor: words("Lock eye height, the same left and right hands or paws, sleeve cuffs and travel direction.", "\u9501\u5B9A\u773C\u775B\u9AD8\u5EA6\u3001\u540C\u6837\u7684\u5DE6\u53F3\u624B\u6216\u722A\u3001\u8896\u53E3\u53CA\u8FD0\u52A8\u65B9\u5411\u3002")
+  },
+  "talking-pets": {
+    frames: ["two", "wide", "close", "close", "shoulder", "two", "close", "two"],
+    cues: [words("Give the first speaker one short line and leave a reaction beat.", "\u9996\u4F4D\u8BF4\u8BDD\u8005\u53EA\u8BF4\u4E00\u53E5\uFF0C\u7559\u51FA\u53CD\u5E94\u3002"), words("Alternate speakers. Hold the listener\u2019s mouth closed and sync the speaker\u2019s muzzle.", "\u8F6E\u6362\u8BF4\u8BDD\u89D2\u8272\uFF0C\u542C\u8005\u95ED\u5634\uFF0C\u8BF4\u8BDD\u8005\u53E3\u9F3B\u543B\u5408\u97F3\u8282\u3002"), words("Leave a beat before the punchline, then hold the reaction.", "\u5305\u88B1\u524D\u505C\u4E00\u62CD\uFF0C\u968F\u540E\u505C\u7559\u5728\u53CD\u5E94\u3002")],
+    light: words("Soft key and warm fill preserve fur markings and muzzle shape.", "\u67D4\u548C\u4E3B\u5149\u4E0E\u6696\u8865\u5149\u4FDD\u6301\u6BDB\u8272\u6591\u7EB9\u548C\u53E3\u9F3B\u5F62\u72B6\u3002"),
+    anchor: words("Give each pet a fixed breed, fur pattern, ear silhouette, collar and distinct voice.", "\u7ED9\u6BCF\u53EA\u5BA0\u7269\u56FA\u5B9A\u54C1\u79CD\u3001\u6BDB\u7EB9\u3001\u8033\u90E8\u8F6E\u5ED3\u3001\u9879\u5708\u548C\u72EC\u7279\u58F0\u97F3\u3002")
+  },
+  "mystery-horror": {
+    frames: ["close", "wide", "shoulder", "close", "close", "wide", "shoulder", "close"],
+    cues: [words("Open on a single anomaly with a quiet sound cue.", "\u7528\u4E00\u4E2A\u5F02\u5E38\u548C\u8F7B\u5FAE\u97F3\u6548\u5F00\u573A\u3002"), words("Let sustained room tone build tension as the clue repeats.", "\u8BA9\u6301\u7EED\u73AF\u5883\u58F0\u5728\u91CD\u590D\u7EBF\u7D22\u65F6\u79EF\u7D2F\u7D27\u5F20\u3002"), words("Drop the recurring sound for a controlled reveal.", "\u6709\u8282\u5236\u5730\u64A4\u6389\u91CD\u590D\u97F3\u6548\uFF0C\u63ED\u5F00\u7ED3\u679C\u3002")],
+    light: words("Low-key practical lighting, cool rim and readable shadow detail.", "\u4F4E\u8C03\u73B0\u573A\u5149\u3001\u51B7\u8272\u8F6E\u5ED3\u5149\u548C\u53EF\u8FA8\u6697\u90E8\u7EC6\u8282\u3002"),
+    anchor: words("Fix the clue\u2019s position, room geography and one motivated light source.", "\u56FA\u5B9A\u7EBF\u7D22\u4F4D\u7F6E\u3001\u623F\u95F4\u5E03\u5C40\u53CA\u4E00\u4E2A\u6709\u52A8\u673A\u7684\u5149\u6E90\u3002")
+  },
+  "product-ad": {
+    frames: ["close", "wide", "close", "overhead", "close", "two", "close", "low"],
+    cues: [words("Sync a small tactile sound to the first product detail.", "\u9996\u4E2A\u5546\u54C1\u7EC6\u8282\u914D\u4E00\u4E2A\u8F7B\u5FAE\u89E6\u611F\u97F3\u3002"), words("Use one concise, verifiable feature line over its demonstration.", "\u5728\u6F14\u793A\u65F6\u7528\u4E00\u53E5\u7B80\u77ED\u53EF\u9A8C\u8BC1\u7684\u529F\u80FD\u65C1\u767D\u3002"), words("Leave a clean hero hold for branding added in post.", "\u7559\u51FA\u5E72\u51C0\u4EA7\u54C1\u5B9A\u683C\uFF0C\u54C1\u724C\u6807\u5FD7\u540E\u671F\u6DFB\u52A0\u3002")],
+    light: words("Raking macro key, controlled reflections and a defined rim on the silhouette.", "\u5FAE\u8DDD\u63A0\u5C04\u4E3B\u5149\u3001\u53D7\u63A7\u53CD\u5C04\u548C\u6E05\u6670\u8F6E\u5ED3\u5149\u3002"),
+    anchor: words("Repeat reference geometry, surface finish, accurate color, and verified brand markings.", "\u4FDD\u6301\u53C2\u8003\u54C1\u7684\u5F62\u72B6\u3001\u8868\u9762\u3001\u51C6\u786E\u989C\u8272\u548C\u5DF2\u9A8C\u8BC1\u7684\u54C1\u724C\u6807\u8BB0\u3002")
   }
 };
 function defaults(track = "cinematic", model = "seedance") {
@@ -241,7 +333,11 @@ var trackActions = {
   faceless: [words("Make an object change in the first three seconds; keep faces out of frame.", "\u524D\u4E09\u79D2\u8BA9\u4E00\u4E2A\u7269\u4EF6\u53D1\u751F\u53D8\u5316\uFF0C\u9762\u5B54\u5168\u7A0B\u4E0D\u5165\u955C\u3002"), words("Cut from hands performing the action to an insert that shows its evidence.", "\u4ECE\u53CC\u624B\u6267\u884C\u52A8\u4F5C\u5207\u5230\u5C55\u793A\u8BC1\u636E\u7684\u7EC6\u8282\u63D2\u955C\u3002"), words("Reveal the visual answer using the recurring object.", "\u7528\u53CD\u590D\u51FA\u73B0\u7684\u540C\u4E00\u7269\u4EF6\u63ED\u793A\u7B54\u6848\u3002")],
   "shorts-script": [words("Show a comparison or question within the first three seconds.", "\u524D\u4E09\u79D2\u5C55\u793A\u5BF9\u6BD4\u6216\u95EE\u9898\u3002"), words("Show a single actionable step or change for the viewer to follow.", "\u5C55\u793A\u89C2\u4F17\u53EF\u4EE5\u8DDF\u968F\u7684\u4E00\u4E2A\u64CD\u4F5C\u6B65\u9AA4\u6216\u53D8\u5316\u3002"), words("Repeat the opening angle for the payoff, then leave room for the CTA.", "\u7528\u5F00\u573A\u673A\u4F4D\u8868\u73B0\u7ED3\u679C\uFF0C\u518D\u7559\u51FA\u884C\u52A8\u63D0\u793A\u7A7A\u95F4\u3002")],
   "stick-figure": [words("Open with a clean anticipation pose and a readable prop silhouette.", "\u7528\u6E05\u6670\u7684\u9884\u5907\u59FF\u52BF\u548C\u9053\u5177\u526A\u5F71\u5F00\u573A\u3002"), words("Move through one exaggerated contact pose while preserving limb count.", "\u7528\u4E00\u4E2A\u5938\u5F20\u7684\u63A5\u89E6\u59FF\u52BF\u8868\u73B0\u52A8\u4F5C\uFF0C\u4FDD\u6301\u80A2\u4F53\u6570\u91CF\u3002"), words("Hold a strong end pose on the plain background.", "\u5728\u5E72\u51C0\u80CC\u666F\u4E0A\u505C\u7559\u5C55\u793A\u6709\u529B\u7684\u7ED3\u675F\u59FF\u6001\u3002")],
-  "kids-animation": [words("Begin at eye level with a welcoming expression and gentle movement.", "\u4EE5\u5E73\u89C6\u6696\u5FC3\u8868\u60C5\u548C\u67D4\u548C\u52A8\u4F5C\u5F00\u573A\u3002"), words("Show one simple, safe gesture and leave a pause to follow it.", "\u5C55\u793A\u4E00\u4E2A\u7B80\u5355\u5B89\u5168\u7684\u52A8\u4F5C\uFF0C\u5E76\u7ED9\u89C2\u4F17\u7559\u51FA\u7406\u89E3\u505C\u987F\u3002"), words("Hold a friendly resolution in soft light with steady motion.", "\u5728\u67D4\u548C\u5149\u7EBF\u548C\u7A33\u5B9A\u52A8\u4F5C\u4E2D\u505C\u7559\u5C55\u793A\u4EB2\u5207\u7ED3\u5C40\u3002")]
+  "kids-animation": [words("Begin at eye level with a welcoming expression and gentle movement.", "\u4EE5\u5E73\u89C6\u6696\u5FC3\u8868\u60C5\u548C\u67D4\u548C\u52A8\u4F5C\u5F00\u573A\u3002"), words("Show one simple, safe gesture and leave a pause to follow it.", "\u5C55\u793A\u4E00\u4E2A\u7B80\u5355\u5B89\u5168\u7684\u52A8\u4F5C\uFF0C\u5E76\u7ED9\u89C2\u4F17\u7559\u51FA\u7406\u89E3\u505C\u987F\u3002"), words("Hold a friendly resolution in soft light with steady motion.", "\u5728\u67D4\u548C\u5149\u7EBF\u548C\u7A33\u5B9A\u52A8\u4F5C\u4E2D\u505C\u7559\u5C55\u793A\u4EB2\u5207\u7ED3\u5C40\u3002")],
+  "pov-first-person": [words("Start with the viewer noticing something within reach.", "\u4ECE\u89C6\u89D2\u4EBA\u7269\u53D1\u73B0\u89E6\u624B\u53EF\u53CA\u7684\u7269\u4EF6\u5F00\u573A\u3002"), words("Follow head movement and motivated hand contact from the same eye height.", "\u8DDF\u968F\u5934\u90E8\u52A8\u4F5C\u548C\u6709\u52A8\u673A\u7684\u624B\u90E8\u63A5\u89E6\uFF0C\u4FDD\u6301\u540C\u6837\u7684\u773C\u775B\u9AD8\u5EA6\u3002"), words("Let the viewer\u2019s gaze settle on what changed.", "\u8BA9\u89C6\u7EBF\u843D\u5728\u53D8\u5316\u540E\u7684\u4E8B\u7269\u4E0A\u3002")],
+  "talking-pets": [words("Frame the speaking pet and keep its partner readable.", "\u6846\u4F4F\u8BF4\u8BDD\u8005\uFF0C\u540C\u65F6\u4FDD\u8BC1\u540C\u4F34\u6E05\u6670\u3002"), words("Use eyeline and a snappy reply to turn the setup.", "\u7528\u89C6\u7EBF\u914D\u5408\u77ED\u4FC3\u56DE\u7B54\u5F62\u6210\u8F6C\u6298\u3002"), words("Hold the listener\u2019s reaction after the punchline.", "\u7B11\u70B9\u540E\u505C\u7559\u5728\u542C\u8005\u7684\u53CD\u5E94\u3002")],
+  "mystery-horror": [words("Make one impossible detail legible without explaining it.", "\u6E05\u6670\u5C55\u793A\u4E00\u4E2A\u4E0D\u5408\u5E38\u7406\u7684\u7EC6\u8282\uFF0C\u6682\u4E0D\u89E3\u91CA\u3002"), words("Repeat the clue with one changed condition and hold on the difference.", "\u91CD\u590D\u7EBF\u7D22\uFF0C\u6539\u53D8\u4E00\u4E2A\u6761\u4EF6\u5E76\u505C\u7559\u5728\u5DEE\u5F02\u4E0A\u3002"), words("Reveal the consequence in the established geography.", "\u5728\u5DF2\u5EFA\u7ACB\u7684\u7A7A\u95F4\u91CC\u63ED\u793A\u540E\u679C\u3002")],
+  "product-ad": [words("Start in macro on a distinct texture or finish.", "\u7528\u4E0E\u4F17\u4E0D\u540C\u7684\u7EB9\u7406\u6216\u8868\u9762\u5FAE\u8DDD\u5F00\u573A\u3002"), words("Show one product feature with a physical interaction or measured rotation.", "\u901A\u8FC7\u7269\u7406\u4E92\u52A8\u6216\u5E73\u7A33\u8F6C\u52A8\u5C55\u793A\u4E00\u9879\u4EA7\u54C1\u7279\u6027\u3002"), words("Hold a clean hero angle with readable silhouette and room for post graphics.", "\u4FDD\u7559\u6E05\u6670\u8F6E\u5ED3\u548C\u540E\u671F\u56FE\u5F62\u7A7A\u95F4\uFF0C\u505C\u7559\u5728\u5546\u54C1\u4E3B\u89D2\u5EA6\u3002")]
 };
 var adapters = {
   seedance: (p, zh) => zh ? `\u955C\u5934 ${p.timing}
@@ -279,15 +375,15 @@ ${render("en")}
 \u4E2D\u6587
 ${render("zh")}` : render(language);
 }
-function compileStoryboard(input) {
+function compileStoryboard(input, structure) {
   const direction = parseDirection(input);
   const { track, model, idea, shots, ratio, style, language } = direction;
   const selected = tracks[track];
   const profile = notes[track];
-  const starter2 = selected.starters.find((preset) => Object.values(preset.idea).includes(idea));
+  const starter2 = structure ? void 0 : selected.starters.find((preset) => Object.values(preset.idea).includes(idea));
   const voice = starter2 && starterVoice[starter2.label];
   const total = durations[shots];
-  const openingDuration = track === "faceless" || track === "shorts-script" ? 3 : total / shots;
+  const openingDuration = ["faceless", "shorts-script", "pov-first-person", "talking-pets", "mystery-horror", "product-ad"].includes(track) ? 3 : total / shots;
   const segments = idea.split(/(?:[。！？!?；;]+|(?<=\.)\s+|，|,\s+|\s+then\s+|然后|随后)/iu).map((segment) => segment.trim()).filter(Boolean);
   const anchor = localized(language, (lang) => [
     starter2?.anchor[lang] ?? `${profile.anchor[lang]} ${lang === "zh" ? "\u6545\u4E8B\u8BBE\u5B9A" : "Premise"}: \u201C${idea}\u201D`,
@@ -299,25 +395,25 @@ function compileStoryboard(input) {
   const guardFor = (lang) => lang === "zh" ? `${selected.guard.zh}\u3001\u6C34\u5370\u3001\u80A2\u4F53\u6216\u7269\u4EF6\u7578\u53D8\u3001\u7A7F\u6A21\u3001\u610F\u5916\u526A\u5207\u3002` : `${selected.guard.en}, watermarks, warped limbs or props, mesh clipping, unintended cuts.`;
   const guard = localized(language, (lang) => `${lang === "zh" ? "\u6392\u9664\uFF1A" : "Avoid: "}${guardFor(lang)}`);
   const timeline = phaseOrders[shots].map((phase, index) => {
-    const boundary = (position) => position === 0 ? 0 : Math.round(openingDuration + (total - openingDuration) * (position - 1) / (shots - 1));
+    const boundary = (position) => structure?.boundaries[position] ?? (position === 0 ? 0 : Math.round(openingDuration + (total - openingDuration) * (position - 1) / (shots - 1)));
     const start = boundary(index);
     const end = boundary(index + 1);
     const id = String(index + 1).padStart(2, "0");
     const time = `${timecode(start)}\u2013${timecode(end)}`;
     const act = phase < 2 ? 0 : phase < 6 ? 1 : 2;
     const frame = profile.frames[phase];
-    const motion = movements[track === "kids-animation" && direction.energy === "viral" ? "calm" : direction.energy][act];
-    const lens = frame === "close" ? 85 : frame === "wide" ? 24 : frame === "two" ? 50 : 35;
+    const motion = structure?.motions[act] ?? movements[track === "kids-animation" && direction.energy === "viral" ? "calm" : direction.energy][act];
+    const lens = frame === "pov" ? 28 : frame === "close" ? 85 : frame === "wide" ? 24 : frame === "two" ? 50 : 35;
     const framing = (lang) => `${frames[frame][lang]} \xB7 ${lens}mm \xB7 ${motion[lang]} \xB7 ${ratio}`;
     const subjectBeat = (lang) => {
       const segment = segments[Math.round((segments.length - 1) * index / (shots - 1))] ?? idea;
       return starter2?.scenes[act][lang] ?? `\u201C${segment}\u201D`;
     };
     const coreBeat = phase === 0 || phase === 4 || phase === 7;
-    const action = (lang) => coreBeat && starter2 ? `${subjectBeat(lang)} ${trackActions[track][act][lang]}` : `${phaseInstructions[phase][lang]} ${subjectBeat(lang)} ${trackActions[track][act][lang]}`;
+    const action = (lang) => structure ? `${structure.beats[act][lang]} ${subjectBeat(lang)} ${trackActions[track][act][lang]}` : coreBeat && starter2 ? `${subjectBeat(lang)} ${trackActions[track][act][lang]}` : `${phaseInstructions[phase][lang]} ${subjectBeat(lang)} ${trackActions[track][act][lang]}`;
     const audio = (lang) => {
       const line = coreBeat ? voice?.[lang][act] : void 0;
-      const spoken = track === "anime-drama" ? words("Dialogue", "\u5BF9\u767D") : words("Voiceover", "\u65C1\u767D");
+      const spoken = track === "anime-drama" || track === "talking-pets" ? words("Dialogue", "\u5BF9\u767D") : words("Voiceover", "\u65C1\u767D");
       return line ? `${profile.cues[act][lang]} ${spoken[lang]}: ${line}` : profile.cues[act][lang];
     };
     const firstFrame = localized(language, (lang) => lang === "zh" ? `\u9759\u6001\u5F00\u573A\u5E27\uFF0C${frames[frame].zh}\uFF0C${ratio}\uFF0C${selected.styles[style].zh}\u3002${starter2?.anchor.zh ?? idea}\u3002${profile.light.zh} \u955C\u5934\u52A8\u4F5C\u53C2\u8003\uFF1A${subjectBeat("zh")}\u3002\u5B9A\u683C\u5728\u672C\u52A8\u4F5C\u5F00\u59CB\u524D\uFF0C\u4FDD\u6301\u4E3B\u4F53\u548C\u9053\u5177\u6E05\u6670\uFF1B\u65E0\u5B57\u5E55\u3002` : `Still opening frame. ${frames[frame].en}, ${ratio}, ${selected.styles[style].en}. ${starter2?.anchor.en ?? idea}. ${profile.light.en} Upcoming beat: ${subjectBeat("en")} Freeze the instant just before it begins, with clean subject and prop separation and no captions.`);
@@ -385,15 +481,236 @@ function lintPrompt(prompt) {
   if (prompt.length > 1500) findings.push({ code: "long-prompt", recommendation: "Split the sequence into individual shot prompts with one lead action each." });
   return { valid: findings.length === 0, findings };
 }
+var trackTools = {
+  cinematic: "adapt_prompt_for_model",
+  "anime-drama": "compile_anime_drama_storyboard",
+  faceless: "compile_faceless_video_plan",
+  "shorts-script": "compile_shorts_script_shots",
+  "stick-figure": "compile_stick_figure_animation",
+  "kids-animation": "compile_kids_animation_storyboard",
+  "pov-first-person": "compile_pov_first_person",
+  "talking-pets": "compile_talking_pets_skit",
+  "mystery-horror": "compile_mystery_horror_story",
+  "product-ad": "compile_product_ad_commercial"
+};
+
+// src/lib/workflows.ts
+var workflows = {
+  create: { label: "Create", description: "Build a storyboard and model-ready shot prompts from an original idea." },
+  "viral-remix": { label: "Viral Remix", description: "Turn a reference outline into a pacing pattern for an original topic." },
+  "scene-edit": { label: "Edit & Swap", description: "Direct a controlled change to a prop, wardrobe, environment or virtual presenter." }
+};
+var workflowIds = Object.keys(workflows);
+var remixStarters = [
+  {
+    label: "POV Time-Travel Hook",
+    track: "pov-first-person",
+    art: "/scenes/remix-pov-time-travel",
+    outline: "0\u20133s: First-person wake-up and sudden location change. 3\u20138s: Two quick inserts give clues. 8\u201315s: Hold the discovery at eye level.",
+    topic: "You wake inside a seed vault as its first LED switches on. Your glove brushes frost off a capsule. A lamp reveals a tiny green shoot."
+  },
+  {
+    label: "Product Twist Reveal",
+    track: "product-ad",
+    art: "/scenes/remix-product-twist",
+    outline: "0\u20133s: Macro comparison hides the full shape. 3\u201310s: Measured orbit tracks a change in texture. 10\u201315s: Pull back for the unexpected product reveal.",
+    topic: "A translucent travel cup catches slivers of light. A hand unfolds its compact silicone sleeve. The cup locks upright on a picnic table."
+  },
+  {
+    label: "3-Beat Stick Rant",
+    track: "stick-figure",
+    art: "/scenes/remix-stick-rant",
+    outline: "0\u20133s: A punch-in on a visual contradiction. 3\u20137s: Rapid straight cuts repeat the complaint. 7\u201315s: Locked wide frame holds one deadpan payoff.",
+    topic: "A stick figure opens a notebook to a blank page. The pencil draws a tiny circle. The figure steps inside and declares it a meeting room."
+  }
+];
+var hookProfiles = [
+  { match: /\bpov\b|first.person|wake|第一视角|醒/iu, label: "Subjective cold open", beat: pair("Open inside the new topic through its subject\u2019s eyes.", "\u4ECE\u65B0\u9898\u6750\u4E3B\u4F53\u7684\u773C\u775B\u8FDB\u5165\u573A\u666F\u3002") },
+  { match: /macro|compar|detail|特写|对比/iu, label: "Detail before context", beat: pair("Show one detail unique to the new topic before revealing its context.", "\u5148\u5C55\u793A\u65B0\u9898\u6750\u72EC\u6709\u7684\u7EC6\u8282\uFF0C\u518D\u4EA4\u4EE3\u80CC\u666F\u3002") },
+  { match: /\?|？|question|问题/iu, label: "Visual question", beat: pair("Make the new topic\u2019s unanswered question visible in one action.", "\u7528\u4E00\u4E2A\u52A8\u4F5C\u8868\u73B0\u65B0\u9898\u6750\u5C1A\u672A\u89E3\u7B54\u7684\u95EE\u9898\u3002") },
+  { match: /punch|contradict|surpris|反差/iu, label: "Visual contradiction", beat: pair("Open with a mismatch between what the new subject expects and what happens.", "\u4ECE\u65B0\u4E3B\u4F53\u7684\u9884\u671F\u4E0E\u5B9E\u9645\u4E8B\u4EF6\u7684\u53CD\u5DEE\u5F00\u573A\u3002") }
+];
+var cutCadence = {
+  label: "Impact cut \u2192 quick inserts \u2192 hold",
+  motions: [pair("quick push-in and settle", "\u5FEB\u901F\u63A8\u8FDB\u540E\u7A33\u5B9A"), pair("fixed camera, short inter-shot cuts", "\u56FA\u5B9A\u673A\u4F4D\uFF0C\u955C\u5934\u4E4B\u95F4\u5FEB\u5207"), pair("locked payoff hold", "\u56FA\u5B9A\u673A\u4F4D\u505C\u7559\u7ED3\u679C")]
+};
+var movingCadence = {
+  label: "Detail \u2192 orbit \u2192 pullback",
+  motions: [pair("locked frame", "\u56FA\u5B9A\u673A\u4F4D"), pair("measured arc at subject level", "\u5728\u4E3B\u4F53\u9AD8\u5EA6\u5E73\u7A33\u5F27\u5F62\u79FB\u52A8"), pair("slow reveal pullback", "\u7F13\u6162\u540E\u62C9\u63ED\u793A")]
+};
+function field(value, label, max) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > max) throw new Error(`Enter ${label} between 1 and ${max} characters.`);
+  return value.trim();
+}
+function remixViral(input) {
+  const outline = field(input.outline, "a reference outline", 4e3);
+  const idea = field(input.topic, "a new topic", 600);
+  const normalize = (value) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  if (normalize(idea) && normalize(outline).includes(normalize(idea))) throw new Error("Enter a new topic with original subject matter.");
+  const hook = hookProfiles.find((profile) => profile.match.test(outline)) ?? {
+    label: "Immediate action",
+    beat: pair("Show the new subject\u2019s first change at the opening cut.", "\u5F00\u573A\u5373\u8868\u73B0\u65B0\u4E3B\u4F53\u7684\u9996\u6B21\u53D8\u5316\u3002")
+  };
+  const explicitTurn = outline.match(/(?:\b3\s*[-–—]\s*)([4-9]|1[0-2])\s*s?\b/u);
+  const fast = /quick|rapid|fast|punch|快切|迅速/iu.test(outline);
+  const pivot = explicitTurn ? Number(explicitTurn[1]) : fast ? 7 : /slow|measured|hold|缓慢/iu.test(outline) ? 10 : 9;
+  const subjective = input.track === "pov-first-person";
+  const cadence = subjective ? {
+    label: "Eye-level open \u2192 glance \u2192 hold",
+    motions: [pair("steady eye-level viewpoint", "\u7A33\u5B9A\u5E73\u89C6\u4E3B\u89C2\u955C\u5934"), pair("brief motivated head turn", "\u77ED\u4FC3\u6709\u52A8\u673A\u7684\u8F6C\u5934"), pair("settled gaze hold", "\u505C\u7559\u5728\u7A33\u5B9A\u89C6\u7EBF")]
+  } : /orbit|arc|pull\s?back|环绕|后拉/iu.test(outline) ? movingCadence : cutCadence;
+  const structure = {
+    boundaries: [0, 3, pivot, 15],
+    motions: cadence.motions,
+    beats: [
+      hook.beat,
+      fast ? pair("Land a quick visual change on the cut, then show its cause.", "\u5728\u5FEB\u5207\u5904\u843D\u4E0B\u53EF\u89C1\u53D8\u5316\uFF0C\u518D\u5C55\u793A\u539F\u56E0\u3002") : pair("Give the new subject one sustained action that sets up the turn.", "\u7ED9\u65B0\u4E3B\u4F53\u4E00\u4E2A\u6301\u7EED\u52A8\u4F5C\uFF0C\u4E3A\u8F6C\u6298\u94FA\u57AB\u3002"),
+      pair("Hold the result of the new action so the payoff reads before the end.", "\u505C\u7559\u5C55\u793A\u65B0\u52A8\u4F5C\u7684\u7ED3\u679C\uFF0C\u786E\u4FDD\u7ED3\u5C3E\u524D\u80FD\u770B\u6E05\u53D8\u5316\u3002")
+    ]
+  };
+  const { track = "cinematic", model = "seedance", ratio, style, language } = input;
+  const board = compileStoryboard({ track, model, ...ratio === void 0 ? {} : { ratio }, ...style === void 0 ? {} : { style }, ...language === void 0 ? {} : { language }, idea, shots: 3 }, structure);
+  return {
+    mode: "viral-remix",
+    deconstruction: { hook: hook.label, pacing: `3s hook \xB7 ${pivot - 3}s build \xB7 ${15 - pivot}s payoff`, cadence: cadence.label },
+    board
+  };
+}
+var editModes = {
+  "prop-product-swap": {
+    label: "Prop & Product Swap",
+    sample: "Replace the unbranded steel tumbler with a matte cobalt bottle.",
+    directive: "Align the replacement prop to the existing grip or support plane. Match scale, motion blur, occlusion, contact shadows and reflections.",
+    lock: "Lock fingers, wrist motion, contact points, original subject styling, camera path and background.",
+    guard: "Clipping through fingers, floating products, changing package geometry, flickering logos."
+  },
+  "outfit-restyle": {
+    label: "Outfit & V2V Restyle",
+    sample: "Restyle the original performer\u2019s jacket in indigo felt with subtle visible seams.",
+    directive: "Apply the requested wardrobe or visual treatment frame to frame. Make fabrics follow motion and inherit folds, shading and edge occlusion.",
+    lock: "Lock the original subject, proportions, performance timing, gaze, visible anatomy and camera motion.",
+    guard: "Identity replacement, wardrobe flicker, texture crawl, changing proportions or motion drift."
+  },
+  "background-relight": {
+    label: "Background & Relight",
+    sample: "Place the original subject in a violet dusk studio with a warm key from camera left.",
+    directive: "Replace the environment and carry its key, fill and rim directions onto the original subject. Match horizon, shadow planes, reflections and perspective.",
+    lock: "Lock foreground masks, original subject styling, prop locations, timing and camera parallax.",
+    guard: "Halos, relight flicker, mismatched shadow directions, cutout edges, sliding horizon."
+  },
+  "presenter-gesture": {
+    label: "Virtual Presenter & Lip-Sync Cues",
+    sample: "Have an original virtual presenter greet the viewer, pause, then gesture toward a bottle.",
+    directive: "Use an original virtual presenter. Align mouth shapes to provided speech, let blinks fall in natural pauses and time one understated gesture to the key phrase.",
+    lock: "Lock the original virtual design, consistent gaze toward lens, wardrobe, hand anatomy, speaker timing and shot framing.",
+    guard: "Real-person impersonation, identity substitution, cloned voices, jaw jitter, frozen expression, or exaggerated gestures."
+  }
+};
+var editModeIds = Object.keys(editModes);
+var disallowedEdit = /\b(?:deep[\s-]?fakes?|face[\s-]?(?:swap|replacement|swapping)|(?:swap|replace|transplant|clone)\b.{0,45}\b(?:faces?|identit(?:y|ies)|voices?)|(?:celebrity|public figure|real[\s-]person|lookalike|impersonat\w*)\b|(?:put|use|apply)\b.{0,65}\b(?:face|likeness)\b.{0,28}\b(?:on|onto|over)|(?:make|transform)\b.{0,38}\b(?:look|sound)\s+like|(?:copy|mimic|imitate)\b.{0,45}\b(?:likeness|appearance|voice))|换脸|换面|深度伪造|明星|冒充|克隆声音/isu;
+function compileSceneEdit(input) {
+  const { editMode = "prop-product-swap", model = "seedance" } = input;
+  if (!editModeIds.includes(editMode)) throw new Error("Choose a supported edit mode.");
+  if (!modelIds.includes(model)) throw new Error("Choose a supported model.");
+  const request = field(input.idea, "an edit brief", 600);
+  if (disallowedEdit.test(request.normalize("NFKC"))) throw new Error("Describe an edit to an original subject\u2019s props, style, scene, lighting or virtual performance.");
+  const selected = editModes[editMode];
+  const adapters2 = {
+    seedance: "Anchor the source frame at the opening and carry the effect through the original shot timing.",
+    kling: "Describe the changed subject and visible action first; keep contact and inertia physically consistent.",
+    veo: "Describe the edit as a continuous shot and attach timing for any speech or audio cues separately.",
+    sora: "Carry the edit through a continuous take with consistent physical motion and shadows.",
+    wan: "State the visible edit and motion in one compact positive directive."
+  };
+  return {
+    mode: "scene-edit",
+    editMode,
+    model,
+    directive: `${selected.directive} Requested change: \u201C${request}\u201D ${adapters2[model]}`,
+    preservationLock: selected.lock,
+    negativeGuard: `${selected.guard} No identity substitution or impersonation.`
+  };
+}
+function editMarkdown(result) {
+  return `# Edit directive \xB7 ${models[result.model].label}
+
+${result.directive}
+
+## Preservation lock
+
+${result.preservationLock}
+
+## Negative guard
+
+${result.negativeGuard}
+`;
+}
+function remixMarkdown(result) {
+  return `# Remix structure
+
+- Hook: ${result.deconstruction.hook}
+- Pacing: ${result.deconstruction.pacing}
+- Camera: ${result.deconstruction.cadence}
+
+${storyboardMarkdown(result.board)}`;
+}
+var vibes = {
+  cinematic: "Cinematic",
+  fast: "Fast & punchy",
+  playful: "Playful",
+  eerie: "Eerie",
+  polished: "Polished"
+};
+var vibeIds = Object.keys(vibes);
+var directionByVibe = {
+  cinematic: { track: "cinematic", energy: "cinematic", editMode: "background-relight" },
+  fast: { track: "shorts-script", energy: "viral", editMode: "presenter-gesture" },
+  playful: { track: "talking-pets", energy: "dynamic", editMode: "outfit-restyle" },
+  eerie: { track: "mystery-horror", energy: "calm", editMode: "background-relight" },
+  polished: { track: "product-ad", energy: "cinematic", editMode: "prop-product-swap" }
+};
+function clarifyVideoBrief(input) {
+  const idea = input.idea === void 0 || typeof input.idea === "string" && !input.idea.trim() ? "" : field(input.idea, "a brief", 600);
+  const outline = input.outline === void 0 ? void 0 : field(input.outline, "a reference outline", 4e3);
+  const topic = input.topic === void 0 ? void 0 : field(input.topic, "a new topic", 600);
+  const inferredEdit = /\b(relight|replace|swap|restyle|presenter|lip.sync)\b|重打光|换装|换背景/u.test(idea.toLowerCase());
+  const workflow = input.workflow ?? (outline || /\b(remix|deconstruct)\b|爆款拆解/iu.test(idea) ? "viral-remix" : inferredEdit ? "scene-edit" : "create");
+  if (!workflowIds.includes(workflow)) throw new Error("Choose a supported workflow.");
+  const inferredTrack = /\b(pov|first.person|astronaut)\b|第一视角/iu.test(idea) ? "pov-first-person" : /\b(talking (pets?|cats?|dogs?)|tabby|corgi)\b|萌宠/iu.test(idea) ? "talking-pets" : /\b(horror|mystery|eerie|haunted)\b|悬疑|恐怖/iu.test(idea) ? "mystery-horror" : /\b(commercial|product ad|e-commerce)\b|商品广告/iu.test(idea) ? "product-ad" : void 0;
+  const vibe = input.vibe ?? (inferredTrack === "talking-pets" ? "playful" : inferredTrack === "mystery-horror" ? "eerie" : inferredTrack === "product-ad" ? "polished" : "cinematic");
+  const model = input.model ?? modelIds.find((id) => new RegExp(`\\b${id}\\b`, "iu").test(idea)) ?? "seedance";
+  const track = input.track ?? (input.vibe === void 0 ? inferredTrack : void 0) ?? directionByVibe[vibe]?.track;
+  if (!vibeIds.includes(vibe) || !modelIds.includes(model) || !trackIds.includes(track)) throw new Error("Choose a supported vibe, model, and track.");
+  const profile = directionByVibe[vibe];
+  const editMode = input.editMode ?? (/\b(relight|background|backdrop)\b|换背景|重打光/iu.test(idea) ? "background-relight" : /\b(restyle|wardrobe|outfit)\b|换装/iu.test(idea) ? "outfit-restyle" : /\b(presenter|lip.sync)\b|口播/iu.test(idea) ? "presenter-gesture" : /\b(prop|bottle|product)\b|道具/iu.test(idea) ? "prop-product-swap" : profile.editMode);
+  if (!editModeIds.includes(editMode)) throw new Error("Choose a supported edit mode.");
+  const direction = { workflow, vibe, track, model, editMode, energy: profile.energy };
+  const plan = workflow === "viral-remix" ? { tool: "deconstruct_and_remix_viral", arguments: { outline: outline ?? remixStarters[0].outline, topic: topic ?? (idea || remixStarters[0].topic), track, model } } : workflow === "scene-edit" ? { tool: "compile_subject_scene_edit", arguments: { editMode, model, idea: idea || editModes[editMode].sample } } : { tool: trackTools[track], arguments: { idea: idea || defaults(track).idea, model, energy: profile.energy, ...track === "cinematic" ? { track } : {} } };
+  const specific = workflow === "viral-remix" ? !!outline && !!topic : idea.length >= 25 && (!!input.workflow && (!!input.vibe || !!input.track || !!input.editMode) || !!inferredTrack || inferredEdit);
+  return {
+    status: specific ? "ready" : "needs-direction",
+    questions: specific ? [] : [
+      { id: "workflow", question: "What are you starting with?", choices: workflowIds, recommended: direction.workflow },
+      { id: "vibe", question: "How should the video feel?", choices: vibeIds, recommended: direction.vibe },
+      { id: "model", question: "Which video model will you use?", choices: modelIds, recommended: direction.model }
+    ],
+    direction,
+    plan
+  };
+}
 
 // src/lib/cli.ts
 var usage = `Usage:
   node vpm-cli.mjs --track <track> --model <model> --idea "A short premise" --shots <3|5|8> --format <md|json>
+  node vpm-cli.mjs --mode remix --outline "Reference beats" --topic "An original topic" --track <track> --model <model>
+  node vpm-cli.mjs --mode edit --edit-mode <edit-mode> --idea "An edit to the original scene" --model <model>
+  node vpm-cli.mjs --clarify [--idea "A brief"] [--workflow <create|viral-remix|scene-edit>] [--vibe <cinematic|fast|playful|eerie|polished>]
   node vpm-cli.mjs --lint "A video prompt"
 
 Optional direction flags: --ratio <9:16|16:9|1:1> --style <0|1|2>
   --energy <calm|dynamic|cinematic|viral> --language <en|zh|both>
-Tracks: anime-drama, faceless, shorts-script, stick-figure, kids-animation, cinematic
+Tracks: ${trackIds.join(", ")}
+Edit modes: ${editModeIds.join(", ")}
 Models: seedance, kling, veo, sora, wan`;
 try {
   const { values } = parseArgs({ options: {
@@ -405,6 +722,13 @@ try {
     ratio: { type: "string" },
     style: { type: "string" },
     energy: { type: "string" },
+    mode: { type: "string" },
+    "edit-mode": { type: "string" },
+    outline: { type: "string" },
+    topic: { type: "string" },
+    clarify: { type: "boolean" },
+    workflow: { type: "string" },
+    vibe: { type: "string" },
     language: { type: "string" },
     lint: { type: "string" },
     help: { type: "boolean", short: "h" }
@@ -415,13 +739,30 @@ try {
     if (Object.keys(values).length > 1) throw new Error("Use --lint on its own.");
     console.log(JSON.stringify(lintPrompt(values.lint), null, 2));
   } else {
-    const { format = "md", shots, style, ...direction } = values;
+    const { format = values.clarify ? "json" : "md", mode = "create", shots, style, outline, topic, workflow, vibe, clarify, "edit-mode": editMode, ...direction } = values;
     if (format !== "md" && format !== "json") throw new Error("Choose --format md or json.");
-    if (!direction.idea?.trim()) throw new Error("Supply a premise with --idea.");
     if (style !== void 0 && !/^[0-2]$/.test(style)) throw new Error("Choose --style 0, 1, or 2.");
     if (shots !== void 0 && !/^(3|5|8)$/.test(shots)) throw new Error("Choose --shots 3, 5, or 8.");
-    const board = compileStoryboard({ ...direction, ...shots === void 0 ? {} : { shots: Number(shots) }, ...style === void 0 ? {} : { style: Number(style) } });
-    process.stdout.write(format === "json" ? JSON.stringify(board, null, 2) + "\n" : storyboardMarkdown(board));
+    const output = (result, markdown) => process.stdout.write(format === "json" ? JSON.stringify(result, null, 2) + "\n" : markdown(result));
+    if (clarify) {
+      const result = clarifyVideoBrief({ ...direction, workflow, vibe, outline, topic, editMode });
+      output(result, (value) => [
+        ...value.questions.map((question) => `- ${question.question} Choices: ${question.choices.join(", ")}. Recommended: ${question.recommended}.`),
+        `Tool: ${value.plan.tool}`,
+        JSON.stringify(value.plan.arguments, null, 2),
+        ""
+      ].join("\n"));
+    } else if (mode === "remix") {
+      if (shots !== void 0 && shots !== "3") throw new Error("Viral Remix compiles three shots.");
+      output(remixViral({ ...direction, outline, topic: topic ?? direction.idea, style: style === void 0 ? void 0 : Number(style) }), remixMarkdown);
+    } else if (mode === "edit") {
+      output(compileSceneEdit({ ...direction, editMode }), editMarkdown);
+    } else if (mode === "create") {
+      if (!direction.idea?.trim()) throw new Error("Supply a premise with --idea.");
+      output(compileStoryboard({ ...direction, ...shots === void 0 ? {} : { shots: Number(shots) }, ...style === void 0 ? {} : { style: Number(style) } }), storyboardMarkdown);
+    } else {
+      throw new Error("Choose --mode create, remix, or edit.");
+    }
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));

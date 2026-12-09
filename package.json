@@ -1,7 +1,7 @@
 {
   "name": "videopromptmaker",
-  "version": "1.0.0",
-  "description": "Visual AI video prompt & storyboard builder for 6 creator tracks (Anime Drama, Faceless Video, Shorts Script, Stick Figure, Kids Animation, and Multi-Model compilers for Seedance, Kling, Veo, Sora & Wan), plus multi-track remote read-only MCP and local Agent Skill.",
+  "version": "2.0.0",
+  "description": "AI video prompt studio for ten creator tracks, viral remix, scene edits, and read-only MCP.",
   "scripts": {
     "test": "vitest run",
     "build": "node scripts/pack-skill.mjs && astro build",
