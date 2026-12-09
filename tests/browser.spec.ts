@@ -42,6 +42,17 @@ for (const { id, width, height } of viewports) {
       expect(metrics.overflow).toBeLessThanOrEqual(0);
       expect(metrics.brokenImages).toEqual([]);
       if (studioRoutes.has(route)) {
+        const modelPills = page.locator('.model-pills button');
+        await expect(modelPills).toHaveText(['Seedance', 'Kling', 'Veo 3', 'Sora 2', 'Wan / Gen-4']);
+        const wrappedModels = await modelPills.evaluateAll(pills => pills.flatMap(pill => {
+          const label = document.createRange();
+          label.selectNodeContents(pill);
+          const lines = Array.from(label.getClientRects()).filter(rect => rect.width > 0);
+          const bounds = pill.getBoundingClientRect();
+          return lines.length === 1 && lines[0].left >= bounds.left && lines[0].right <= bounds.right
+            ? [] : [pill.textContent?.trim()];
+        }));
+        expect(wrappedModels, 'Model labels fit entirely on one line').toEqual([]);
         await expect(page.locator('.shots .shot')).toHaveCount(3);
         await expect(page.locator('.anchor-chips li')).toHaveCount(4);
         await expect(page.locator('.shots details[open]')).toHaveCount(0);

@@ -84,9 +84,9 @@
   fieldset { border: 0; margin: .7rem 0 .65rem; padding: 0; min-width: 0; }
   label, legend { color: var(--text-body); font-size: .83rem; font-weight: 650; }
   label { display: block; margin-bottom: .25rem; }
-  .model-pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; margin-top: .23rem; }
+  .model-pills { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .23rem; }
   .pill, .starter { font-size: .76rem; line-height: 1.2; }
-  .pill { min-width: 0; color: var(--text-body); border-radius: 999px; padding-inline: .22rem; overflow-wrap: anywhere; }
+  .pill { flex: none; color: var(--text-body); border-radius: 999px; padding-inline: .48rem; white-space: nowrap; }
   .pill[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
   .starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-top: .34rem; }
   .starter { display: flex; align-items: center; gap: .32rem; min-width: 0; text-align: left; background: var(--bg-canvas); padding: .3rem; }
@@ -220,7 +220,7 @@
     .direction { padding: 10px 12px 3px; }
     .direction .panel-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .direction fieldset { margin-block: 0 .48rem; }
-    .pill { padding-inline: .18rem; overflow-wrap: anywhere; }
+    .pill { padding-inline: .40rem; }
     .model-pills .pill { font-size: .72rem; }
     .shot-settings { margin-top: .42rem; }
     .filmstrip { padding-inline: 8px; }
