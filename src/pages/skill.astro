@@ -3,7 +3,7 @@ import Site from '../layouts/Site.astro';
 import DocumentHead from '../components/DocumentHead.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 const title = 'VideoPromptMaker Agent Skill';
-const description = 'Compile and export storyboards locally.';
+const description = 'Compile storyboards, remixes, and scene edits offline.';
 ---
 <Site title={`${title} · VideoPromptMaker`} {description}>
   <DocumentHead {title} {description} compact />
@@ -17,6 +17,12 @@ const description = 'Compile and export storyboards locally.';
   --shots 3 --format md > STORYBOARD.md`} />
       <CodeBlock id="lint-skill" title="Lint a prompt" code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
   --lint "A locked overhead camera observes a brass key in warm sidelight."`} />
+      <details>
+        <summary>Remix, edit and clarify examples</summary>
+        <CodeBlock id="remix-skill" title="Remix a reference outline" code={'node scripts/vpm-cli.mjs --mode remix --outline "Hook, quick cuts, then a held reveal." --topic "An astronaut finds frost on a seed capsule." --track pov-first-person --format json'} />
+        <CodeBlock id="edit-skill" title="Direct a scene edit" code={'node scripts/vpm-cli.mjs --mode edit --edit-mode background-relight --idea "Place the original subject in a violet dusk studio."'} />
+        <CodeBlock id="clarify-skill" title="Get direction questions" code={'node scripts/vpm-cli.mjs --clarify --idea "A short video"'} />
+      </details>
       <p>Requires Node.js 18 or later and works offline. From the installed skill folder, use <code>node scripts/vpm-cli.mjs</code>. Run <code>--help</code> for supported track, model, style, and language options.</p>
     </section>
     <section>

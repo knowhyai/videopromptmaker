@@ -1,8 +1,8 @@
-name: Verify R1
+name: Verify VideoPromptMaker
 on:
   pull_request:
   push:
-    branches: [feat-videopromptmaker-mvp-r1]
+    branches: [feat-videopromptmaker-mvp-r1, feat/videopromptmaker-r2-taxonomy]
 
 permissions:
   contents: read
@@ -21,5 +21,6 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run test:worker
+      - run: npx --yes wrangler@3 pages functions build --outdir .wrangler-check-v3
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser

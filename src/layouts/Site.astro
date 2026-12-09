@@ -5,7 +5,7 @@ interface Props { title: string; description: string; schema?: Record<string, un
 const { title, description, schema = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const nav = [
-  ['Studio', '/'], ['Tracks', '/#tracks'], ['Models', '/#models'], ['MCP', '/mcp/'], ['Skill', '/skill/'], ['Guides', '/guides/'],
+  ['Studio', '/'], ['Tracks', '/#tracks'], ['Workflows', '/#workflows'], ['Models', '/#models'], ['MCP', '/mcp/'], ['Skill', '/skill/'],
 ];
 const absoluteCover = new URL('/og-cover.png', Astro.site);
 ---
@@ -47,7 +47,7 @@ const absoluteCover = new URL('/og-cover.png', Astro.site);
     <main id="main"><slot /></main>
     <footer class="shell footer">
       <a href="/" class="brand"><span class="brand-mark"><Icon name="cinema" /></span>VideoPromptMaker</a>
-      <nav aria-label="Company"><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:support@videopromptmaker.com">Contact</a></nav>
+      <nav aria-label="Company"><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:support@videopromptmaker.com">Contact</a></nav>
     </footer>
     <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <script>

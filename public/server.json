@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.videopromptmaker/videopromptmaker",
+  "description": "Read-only video storyboard, Socratic intake, remix, and scene edit prompt tools.",
+  "version": "2.0.0",
+  "title": "VideoPromptMaker",
+  "websiteUrl": "https://videopromptmaker.com/mcp/",
+  "repository": {
+    "url": "https://github.com/knowhyai/videopromptmaker",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://videopromptmaker.com/api/mcp"
+    }
+  ]
+}

@@ -4,12 +4,23 @@
 
 ## Studio and creator tracks
 
-- [Studio and Multi-Model Cinematic](https://videopromptmaker.com/): All six tracks; cinematic framing, focal length, lighting, and controlled camera moves.
+- [Studio and Multi-Model Cinematic](https://videopromptmaker.com/): All ten tracks; cinematic framing, focal length, lighting, and controlled camera moves.
 - [Anime & Comic Drama](https://videopromptmaker.com/anime-drama/): Character continuity, panel framing, and dialogue.
 - [Faceless Viral Video](https://videopromptmaker.com/faceless/): Three-second hooks and voiceover-led B-roll.
 - [Shorts & Reels Script](https://videopromptmaker.com/shorts-script/): Hook, value, payoff, and CTA.
 - [Stick Figure Animation](https://videopromptmaker.com/stick-figure/): Pose-based animation and stroke continuity.
 - [Kids Story & Nursery](https://videopromptmaker.com/kids-animation/): Calm pacing and child-safe guards.
+
+- [POV First-Person](https://videopromptmaker.com/pov-first-person/): Eye-level subjective framing and motivated hand or paw motion.
+- [Talking Pets](https://videopromptmaker.com/talking-pets/): Consistent breeds and fur markings, dialogue, and comedy reactions.
+- [Mystery & Horror](https://videopromptmaker.com/mystery-horror/): Suspense, readable clues, and low-key rim lighting.
+- [Product Ad](https://videopromptmaker.com/product-ad/): Macro texture, feature demonstration, and a hero reveal.
+
+## Workflows
+
+- [Create](https://videopromptmaker.com/#studio): Convert an idea into a storyboard across ten creator tracks.
+- [Viral Remix](https://videopromptmaker.com/viral-remix/): Use a reference beat outline to pace three original shots on a new topic.
+- [Subject & Scene Edit](https://videopromptmaker.com/scene-edit/): Compile prop, outfit, background, lighting, or original virtual presenter edits.
 
 ## Model formats
 
@@ -24,9 +35,9 @@
 - [MCP HTTP endpoint](https://videopromptmaker.com/api/mcp): JSON-RPC POST. GET returns server info.
 - [Local Agent Skill](https://videopromptmaker.com/skill/): Install with `npx skills add knowhyai/videopromptmaker`. Node CLI exports STORYBOARD.md or JSON without uploading the premise.
 
-Tools: list_video_tracks, compile_anime_drama_storyboard, compile_faceless_video_plan, compile_shorts_script_shots, compile_stick_figure_animation, compile_kids_animation_storyboard, adapt_prompt_for_model, lint_video_prompt.
-Resources: vpm://tracks/{track} and vpm://models/{model}.
-Prompts: direct_anime_episode, create_faceless_short, direct_kids_story.
+MCP v2.0.0 tools: clarify_video_brief, deconstruct_and_remix_viral, compile_subject_scene_edit, compile_pov_first_person, compile_talking_pets_skit, compile_mystery_horror_story, compile_product_ad_commercial, list_video_tracks, compile_anime_drama_storyboard, compile_faceless_video_plan, compile_shorts_script_shots, compile_stick_figure_animation, compile_kids_animation_storyboard, adapt_prompt_for_model, lint_video_prompt.
+Resources: vpm://tracks/{track}, vpm://models/{model}, and vpm://workflows/{workflow}.
+Prompts: direct_anime_episode, create_faceless_short, direct_kids_story, socratic_video_kickoff, remix_viral_short, edit_product_scene.
 
 ## Guides
 

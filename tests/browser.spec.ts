@@ -10,10 +10,13 @@ const viewports = [
 const routes = [
   ['/', 'home'], ['/anime-drama/', 'anime-drama'], ['/faceless/', 'faceless'],
   ['/seedance/', 'seedance'], ['/stick-figure/', 'stick-figure'],
+  ['/pov-first-person/', 'pov'], ['/talking-pets/', 'talking-pets'],
+  ['/mystery-horror/', 'mystery-horror'], ['/product-ad/', 'product-ad'],
+  ['/viral-remix/', 'viral-remix'], ['/scene-edit/', 'scene-edit'],
   ['/mcp/', 'mcp'], ['/skill/', 'skill'], ['/guides/', 'guides'],
 ] as const;
-const studioRoutes = new Set(['/', '/anime-drama/', '/faceless/', '/seedance/', '/stick-figure/']);
-const shotScreenshots = new Set(['home-desktop', 'home-mobile', 'anime-drama-desktop', 'stick-figure-desktop', 'mcp-desktop', 'skill-desktop']);
+const studioRoutes = new Set(['/', '/anime-drama/', '/faceless/', '/seedance/', '/stick-figure/', '/pov-first-person/', '/talking-pets/', '/mystery-horror/', '/product-ad/', '/viral-remix/', '/scene-edit/']);
+const shotScreenshots = new Set(['home-desktop', 'home-mobile', 'viral-remix-desktop', 'scene-edit-desktop', 'pov-desktop', 'mcp-desktop']);
 
 for (const { id, width, height } of viewports) {
   for (const [route, name] of routes) {
@@ -53,8 +56,15 @@ for (const { id, width, height } of viewports) {
             ? [] : [pill.textContent?.trim()];
         }));
         expect(wrappedModels, 'Model labels fit entirely on one line').toEqual([]);
+      }
+      if (route === '/scene-edit/') {
+        await expect(page.getByRole('button', { name: 'Edit & Swap' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.edit-frames img')).toHaveCount(2);
+        await expect(page.getByRole('button', { name: 'Copy edit' })).toBeVisible();
+      }
+      if (studioRoutes.has(route) && route !== '/scene-edit/') {
         await expect(page.locator('.shots .shot')).toHaveCount(3);
-        await expect(page.locator('.anchor-chips li')).toHaveCount(4);
+        await expect(page.locator('.anchor-chips li')).toHaveCount(route === '/viral-remix/' ? 3 : 4);
         await expect(page.locator('.shots details[open]')).toHaveCount(0);
         await expect(page.locator('.shots [data-field="video"]').first()).toBeHidden();
         const art = await page.locator('.shot-art').evaluateAll(images => images.map(image => image.getAttribute('src')));
@@ -77,10 +87,12 @@ for (const { id, width, height } of viewports) {
       }
       if (route === '/seedance/') await expect(page.getByRole('button', { name: 'Seedance', exact: true })).toHaveAttribute('aria-pressed', 'true');
       if (route === '/stick-figure/') await expect(page.locator('[data-hero-art]')).toHaveAttribute('src', '/scenes/stick-figure-1.svg');
+      if (route === '/pov-first-person/') await expect(page.locator('[data-track-id="pov-first-person"]')).toHaveAttribute('aria-pressed', 'true');
+      if (route === '/talking-pets/') await expect(page.locator('[data-track-id="talking-pets"]')).toHaveAttribute('aria-pressed', 'true');
       const key = `${name}-${id}`;
       if (screenshotDir && shotScreenshots.has(key)) {
         mkdirSync(screenshotDir, { recursive: true });
-        await page.screenshot({ path: join(screenshotDir, `${key}.png`), animations: 'disabled' });
+        await page.screenshot({ path: join(screenshotDir, `r2-${key === "mcp-desktop" ? "mcp-v2-desktop" : key}.png`), animations: 'disabled' });
       }
       expect(consoleErrors).toEqual([]);
       expect(pageErrors).toEqual([]);
@@ -174,4 +186,67 @@ test('MCP playground calls the real local Pages Function and handles input error
   await page.getByLabel('Tool arguments (JSON)').fill('[]');
   await page.getByRole('button', { name: 'Run tool' }).click();
   await expect(page.locator('#response')).toContainText('must be a JSON object');
+});
+
+
+for (const { id, width, height } of viewports) {
+  test(`${id} switches all workflows, copies an edit, and applies guide direction`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width, height });
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Create', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.track-tab')).toHaveCount(10);
+    await page.getByRole('button', { name: 'Viral Remix', exact: true }).click();
+    await page.getByRole('button', { name: 'Product Twist Reveal' }).click();
+    await page.getByLabel('Your New Topic').fill('A tiny lantern opens. A hand presses the switch. Warm light shines through a paper shade.');
+    await page.getByRole('button', { name: 'Veo 3', exact: true }).click();
+    await page.getByRole('button', { name: 'Compile remix' }).click();
+    await expect(page.getByRole('heading', { name: 'Remixed storyboard' })).toBeVisible();
+    await expect(page.locator('.anchor-chips')).toContainText('3s hook · 7s build · 5s payoff');
+    await expect(page.locator('.shots .shot')).toHaveCount(3);
+    await expect(page.locator('[data-field="video"]').first()).toContainText('[Audio / SFX / Dialogue]');
+    await expect(page.locator('[data-field="video"]').first()).not.toContainText('Measured orbit tracks');
+    await page.getByRole('button', { name: 'Edit & Swap', exact: true }).click();
+    await page.getByLabel('Edit mode').selectOption('background-relight');
+    await expect(page.locator('[data-edit-frame="after"]')).toHaveAttribute('src', '/scenes/edit-background-relight-after.svg');
+    await page.getByLabel('What should change?').fill('Place the original presenter in a studio with warm dusk light.');
+    await page.getByRole('button', { name: 'Compile edit' }).click();
+    await page.getByRole('button', { name: 'Copy edit' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('## Preservation lock');
+
+    const guide = page.getByRole('button', { name: 'Not sure? 3-step guide' });
+    await expect(guide).toHaveAttribute('aria-expanded', 'false');
+    await guide.click();
+    await page.getByLabel('1. Goal / Workflow').selectOption('create');
+    await page.getByLabel('2. Content Vibe').selectOption('eerie');
+    await page.getByLabel('3. Target Model').selectOption('kling');
+    await page.getByRole('button', { name: 'Apply direction' }).click();
+    await expect(guide).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Create', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Mystery & Horror', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Kling', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-field="video"]').first()).toContainText('[Action & Physics]');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('each grouped MCP playground tool runs against the local Pages Function', async ({ page }) => {
+  await page.goto('/mcp/');
+  const select = page.getByLabel('Tool', { exact: true });
+  const tools = await select.locator('option').allTextContents();
+  expect(tools).toHaveLength(15);
+  await expect(select.locator('optgroup')).toHaveCount(4);
+  for (const tool of tools) {
+    await select.selectOption(tool);
+    const [response] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/mcp')),
+      page.getByRole('button', { name: 'Run tool' }).click(),
+    ]);
+    expect(response.status(), tool).toBe(200);
+    await expect(page.locator('#tool-status'), tool).toHaveText('Tool call completed.');
+    expect(JSON.parse((await response.json()).result.content[0].text), tool).toBeTruthy();
+  }
 });

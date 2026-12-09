@@ -174,6 +174,185 @@ for (const [track, scenes] of Object.entries(tracks)) {
   await Promise.all([1, 2].map(beat => writeFile(new URL(`${track}-1-${beat}.svg`, output), svg(defaultScenes[track](beat)))));
 }
 
+
+const ellipse = (x, y, rx, ry, fill) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+const shaded = (id, colors) => `<defs><linearGradient id="${id}">${colors.map((color, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${color}"/>`).join('')}</linearGradient></defs>`;
+
+function medieval(beat) {
+  const hands = path('M0 360 96 284Q110 266 135 267L183 232Q195 229 194 240L162 285 204 258Q219 250 219 261L176 303 154 335 128 360Z', '#be8664', '#503a3a', 3);
+  const street = path('M82 360 323 190 352 191 587 360Z', '#72635a') +
+    repeat(11, i => line(`M${170 - i * 13} ${247 + 12 * i}h${255 + i * 17}`, '#a5886e', 1)) +
+    repeat(6, i => group(i * 112, 0, path('M0 274V131l55-43 61 31v104l-54 34Z', i % 2 ? '#56423c' : '#372e2e') +
+      path('M0 136 41 82l34-3 49 48-16 9-56-35Z', '#2c2528') + rect(21, 162, 29, 31, '#d5935e', 1) +
+      line('M35 163v30m-13-15h28M67 115v122M7 205l102-27', '#6f533f', 5)));
+  const shutters = beat < 2 ? path(beat === 0 ? 'M0 0H298L315 360H0ZM345 0H640V360H367Z' : 'M0 0H164L174 360H0ZM511 0H640V360H490Z', '#302622', '#523d2f', 8) +
+    repeat(6, i => line(`M${i * 26} 0v360m${490 - i * 10} 0v-360`, '#6b4c36', 3)) : '';
+  return sky('#584d64', '#efbb81') + street + shutters + group(beat * 35 + 38, -beat * 13, hands) +
+    path('M0 360 73 294 126 324 105 360Z', '#dfc194', '#9d795d', 3) + grain('#ffdbac', 135);
+}
+
+function orbital(beat) {
+  const glove = path('M0 360V307l79-56 47-53q15-11 24 2l-16 42 58-51q17-8 18 9l-50 65 45-25q17-3 13 9l-54 51-33 60Z', '#e4e1d8', '#7a90a7', 4) + path('M26 300 105 341 94 360H0v-43Z', '#fa8749');
+  return sky('#0e1027', '#24294b') + grain('#e1ecff', 210) + ellipse(381, 340, 352, 115, '#244c85') +
+    path('M44 317Q172 223 312 261T636 280L639 307Q467 287 335 297T44 317Z', '#6ea2d0') +
+    path('M86 333Q169 296 236 308T379 327 617 320', 'none', '#b9dde4', 5) +
+    group(35 + beat * 66, -beat * 15, glove) + line(`M640 21Q428 58 ${396 - 39 * beat} ${131 + beat * 32}t-103 82`, '#e5dba5', 4) +
+    group(293 - beat * 39, 213 + beat * 32, rect(-11, -5, 34, 13, '#d9e2e8', 5), 'rotate(-38)');
+}
+
+function roofCat(beat) {
+  return sky('#624962', '#ffc47f') + circle(335, 157, 48, '#ffd39a') + skyline('#50414f', 232, '#d28262') +
+    path('M0 360 264 178 640 272V360Z', '#9b4e46') +
+    repeat(15, i => line(`M264 179 ${i * 49} 360`, '#613e45', 3)) +
+    repeat(9, i => line(`M0 ${247 + i * 15} 282 ${190 + i * 16} 640 ${260 + i * 17}`, '#cd785a', 2)) +
+    path(`M${130 + beat * 40} 360l18-72q20-24 48-4l28 76Z`, '#efdbc0', '#b88b81', 3) +
+    (beat === 2 ? ellipse(382, 277, 34, 10, '#f8d6a3') + ellipse(382, 277, 24, 6, '#805650') : '') + grain('#fdbf98');
+}
+
+function pet(x, y, color, ear, collar, speaker, dog = false, dark = false) {
+  const nose = dark ? '#1b1822' : '#503039';
+  return group(x, y, ellipse(1, 82, 103, 21, '#3c2637') +
+    rect(-72, -1, 144, 91, color, 35) +
+    path(dog ? 'M-77-37Q-112-103-69-111L-38-56M77-37Q112-103 69-111L38-56' : 'M-72-28-77-121-27-81H27L77-121 72-28', color, ear, 7) +
+    ellipse(0, -26, 80, 65, color) +
+    (dog ? path('M-4-86Q-23-50-19-18H17Q18-53 5-86Z', '#f6dfc4') : line('M-23-77-14-57m14-25v23m22-17-8 18m-60 10-23-6m120 6 24-6', ear, 6)) +
+    rect(-57, 22, 114, 16, collar, 8) + circle(0, 41, 9, '#f1b75c') +
+    ellipse(0, 1, 44, 26, dark ? '#6f657a' : '#f2d5a8') +
+    ellipse(-29, -31, 8, 11, nose) + ellipse(29, -31, 8, 11, nose) +
+    circle(-30, -34, 2, '#fff0c7') + circle(28, -34, 2, '#fff0c7') +
+    path('M-8-13Q0-17 8-13L0-5Z', nose) +
+    (speaker ? ellipse(0, 7, 12, 7, nose) : line('M-11 6Q0 13 11 6', nose, 2)));
+}
+
+function pets(variant, beat) {
+  const backgrounds = [['#75465f', '#d28f77'], ['#243858', '#6a858d'], ['#695887', '#bd8faa']];
+  let props = '';
+  if (!variant) props = rect(325, 224, 73, 61, '#a86d79', 11) + rect(323, 216, 78, 17, '#eab292', 4) + line('M335 241v26', '#f3c7aa', 4) +
+    (beat === 2 ? path('M426 286l11-9 9 13Z', '#ffca7c') : '');
+  if (variant === 1) props = circle(380, 112, 98, '#bed5cc') + line('M380 17v190m-98-95h196', '#4f666d', 8) +
+    (beat !== 2 ? path('M350 131q26-42 49 0l26 11-23 4q-42 24-52-15Z', '#43827b') : '');
+  if (variant === 2) props = rect(327, 232, 140, 76, '#b27070', 14) + repeat(6, i => line(`M${335 + i * 24} 242v58`, '#eeab8b', 3)) +
+    group(beat === 2 ? 239 : 391, beat === 2 ? 108 : 233, path('M-18-14H10v26l20 10v14H-3l-15-11Z', '#e8a66c') + line('M-16-6H8m-24 12H8', '#f1d0a1', 4), 'rotate(-22)');
+  return sky(...backgrounds[variant]) + rect(0, 278, 640, 82, '#61445b') +
+    (variant === 1 ? props : '') +
+    pet(variant === 1 ? 289 : 215, 203 - beat * 4, ['#d88a50', '#4a4157', '#e7bb96'][variant], ['#9c4f35', '#6b5f79', '#bd876f'][variant], '#548793', beat !== 1, variant === 2, variant === 1) +
+    (variant === 0 ? pet(480, 216 + (beat === 1 ? -10 : 0), '#d59a65', '#9e5c46', '#ab524d', beat === 1, true) : '') +
+    (variant !== 1 ? props : '') + grain('#f2bea4', 100);
+}
+
+function mystery(variant, beat) {
+  const corridor = sky('#162630', '#406264') +
+    path('M0 0l220 88h210L640 0v360L430 266H220L0 360Z', '#283f45') +
+    path('M0 360 220 266h210l210 94Z', '#17262e') +
+    repeat(5, i => line(`M${97 + i * 115} 360 ${232 + i * 46} 269`, '#4d6160', 2)) +
+    repeat(3, i => line(`M${41 + i * 96} ${38 + i * 15}v${286 - i * 34}m${550 - i * 192} 0v-${286 - i * 34}`, '#40565e', 3));
+  if (variant === 0) return corridor + rect(289, 85, 94, 185, '#524043', 3) + rect(306, 105, 60, 128, '#39333c', 2) +
+    rect(319, 140, 35, 20, '#b58358', 3) + '<path d="M328 145v9m13-9h5l-3 4 3 2-1 3h-5" fill="none" stroke="#35282d" stroke-width="2"/>' +
+    line(`M352 260Q360 ${293 + beat * 4} ${465 + beat * 45} ${301 - beat * 19}`, '#bf504d', 5) +
+    rect(279, 43, 117, 6, beat === 2 ? '#e5e3c7' : '#8fb8ae', 3) + grain('#c1d5cb');
+  if (variant === 1) return corridor + repeat(3, i => group(167 + i * 152, 151 + (i === 1 ? 24 : 0), circle(0, 0, 51, '#9b775d') +
+    circle(0, 0, 45, '#d0b391') + repeat(12, j => group(0, 0, rect(-1, -42, 2, 8, '#6a524a'), `rotate(${j * 30})`)) +
+    line(`M0-28V0l${i === 2 && beat === 2 ? -24 : 18} 14`, '#46363a', 4) + circle(0, 0, 3, '#46363a'))) + grain('#dab494');
+  return sky('#161d2b', '#637172') + path('M0 252Q165 182 313 220T640 212V360H0Z', '#334650') +
+    repeat(7, i => line(`M${i * 77} ${230 + i * 14}h${150 + i * 13}`, '#60737a', 3)) +
+    line('M0 222h640M43 222v138m142-138v138m265-138v138m143-138v138', '#28252d', 11) +
+    group(241 + beat * 48, 212 + beat * 27, lantern) + (beat === 1 ? circle(494, 166, 14, '#e3b779') : '') + grain('#d8b09b');
+}
+
+function product(variant, beat) {
+  const colors = [['#171b38', '#444e86', '#4e64b5'], ['#263744', '#4f6c6f', '#657e77'], ['#65413a', '#a16152', '#b2725b']];
+  const [dark, mid, glow] = colors[variant];
+  const base = sky(dark, mid) + path('M334 0h145L636 303H132Z', glow) + ellipse(334, 292, 202, 35, dark) +
+    rect(149, 283, 372, 82, mid, 12) + line('M177 290h315', glow, 3) + ellipse(338, 282, 118, 13, dark);
+  if (variant === 0) return base + shaded('finish', ['#202f79', '#5385db', '#223178']) + shaded('cap', ['#677790', '#c7d3e8', '#505e7f']) +
+    group(334, 275 - beat * 3, rect(-56, -170, 112, 177, 'url(#finish)', 22) + rect(-36, -208, 72, 55, 'url(#cap)', 8) +
+      repeat(15, i => line(`M${-32 + i * 4} -200v37`, '#8a9cba', 1)) + line('M-43-142v101q0 21 8 29', '#7da7ea', 4), `rotate(${[9, -12, 0][beat]})`) + grain('#a3a6f3', 130);
+  if (variant === 1) return base + group(334, 215 - beat * 4, rect(-109, -64, 218, 128, '#272934', 47) +
+    rect(-93, -51, 185, 94, '#4c555d', 35) + repeat(13, i => repeat(6, j => circle(-72 + i * 11, -35 + j * 12, 1.8, '#a1aaa5'))) +
+    circle(69, -1, 20, '#d69155') + line('M69-14v10', '#412e36', 3), `rotate(${[-6, 5, 0][beat]})`) + grain('#a4b9aa');
+  return base + group(324, 227 + beat * 3, path('M-158 28Q-127 5-112-23l44-50 98 16 47 46 58 13q23 5 27 34l-15 20H-147Z', '#e9c3a4', '#8c5a50', 4) +
+    path('M-148 38H159l-12 21H-149Z', '#484047') + repeat(8, i => line(`M${-134 + i * 35} 53v12`, '#2a2834', 5)) +
+    repeat(5, i => line(`M${-62 + i * 15} ${-58 + i * 7}l35 18`, '#bb6146', 5)), `rotate(${[-12, 9, 0][beat]})`) + grain('#f4bdaa');
+}
+
+const addedScenes = {
+  'pov-first-person': [medieval, orbital, roofCat],
+  'talking-pets': [0, 1, 2].map(variant => beat => pets(variant, beat)),
+  'mystery-horror': [0, 1, 2].map(variant => beat => mystery(variant, beat)),
+  'product-ad': [0, 1, 2].map(variant => beat => product(variant, beat)),
+};
+
+const publish = (name, artwork) => writeFile(new URL(`${name}.svg`, output), svg(artwork));
+for (const [track, variants] of Object.entries(addedScenes)) {
+  await Promise.all(variants.flatMap((draw, index) => [0, 1, 2].map(beat => publish(`${track}-${index + 1}${beat ? `-${beat}` : ''}`, draw(beat)))));
+  await publish(`${track}-hero`, `<g transform="translate(7,-42) scale(1.16)">${variants[0](2)}</g>`);
+}
+
+function editPreview(mode, after) {
+  const relight = mode === 'background-relight' && after;
+  const restyle = mode === 'outfit-restyle' && after;
+  const gesture = mode === 'presenter-gesture' && after;
+  const bottle = mode === 'prop-product-swap' && after;
+  const sleeve = restyle ? '#728cd3' : relight ? '#c5a795' : '#9c8d89';
+  const prop = bottle
+    ? rect(-28, -113, 56, 126, '#4478ce', 14) + rect(-15, -130, 30, 26, '#b6c9df', 4) + line('M-17-98v73', '#96bbe9', 4)
+    : rect(-32, -85, 64, 96, '#a8adad', 9) + rect(-34, -92, 68, 14, '#d0ccbd', 4) + line('M-18-72v51', '#efded0', 3);
+  return (relight ? sky('#2c284c', '#6b567e') : sky('#333843', '#666774')) +
+    path('M110 0h140L446 304H0Z', relight ? '#aa746b' : '#777984') + rect(0, 283, 640, 77, relight ? '#392c47' : '#363740') +
+    ellipse(325, 286, 138, 14, '#302b34') + rect(237, 133, 169, 159, sleeve, 48) +
+    rect(304, 117, 32, 40, '#bf896b', 13) + ellipse(320, 91, 48, 56, '#d49d7d') +
+    path('M272 91q-18-77 63-70 42 14 33 66l-18-21q-40 16-66-4Z', '#403240') +
+    circle(305, 93, 4, '#432e38') + circle(337, 93, 4, '#432e38') +
+    (gesture ? path('M307 110h26q-10 20-26 0Z', '#683947') : line('M312 112h17', '#754e53', 3)) +
+    line('M272 173 281 235 365 237', sleeve, 39) + (gesture ? line('M372 175 410 208 432 159', sleeve, 35) : line('M372 175 386 249', sleeve, 35)) +
+    group(396, 234, prop) + rect(347, 219, 46, 28, '#d49d7d', 12) +
+    (gesture ? group(433, 153, rect(-12, -14, 24, 30, '#d49d7d', 8) + line('M-7-8l-6-20m12 19-2-22m8 23 5-21m1 24 9-15', '#d49d7d', 5)) : '') +
+    (restyle ? line('M315 160v112m-66 0h154', '#cec5e8', 2) : '') + grain('#f4d1b4', 106);
+}
+for (const mode of ['prop-product-swap', 'outfit-restyle', 'background-relight', 'presenter-gesture']) {
+  await Promise.all(['before', 'after'].map(state => publish(`edit-${mode}-${state}`, editPreview(mode, state === 'after'))));
+}
+
+
+function vault(beat) {
+  return sky('#0e1d32', '#486678') +
+    path('M0 0l212 87h228L640 0v360L440 258H212L0 360Z', '#253b50') +
+    path('M0 360 212 258h228l200 102Z', '#152b3d') +
+    repeat(9, i => line(`M${i * 81} 360 ${211 + i * 29} 259`, '#546d80', 2)) +
+    repeat(4, i => rect(258 + i * 47, 106, 5, 48, i > beat ? '#344d66' : '#9ae5e0', 3)) +
+    rect(234, 192, 203, 84, '#647c87', 7) + rect(247, 174, 176, 48, '#33495e', 13) +
+    rect(284, 181, 105, 35, beat === 2 ? '#c8dbb2' : '#b9c9d0', 14) +
+    (beat === 2 ? line('M332 211q-2-16 10-22m-10 8-13-9m15 11 13-4', '#397757', 4) : repeat(14, i => circle(290 + i * 7, 188 + i * 17 % 21, 2, '#e1ebed'))) +
+    (beat === 1 ? group(210, 0, path('M0 360l55-95 32-18 25-42q12-8 14 0l-11 36 32-26q15-5 11 7l-42 47-39 91Z', '#c5b9a8', '#7c8290', 3)) : '') + grain('#c1e6f1', 120);
+}
+
+function travelCup(beat) {
+  const height = [71, 116, 158][beat];
+  return sky('#3a4552', '#d8976d') + circle(450, 147, 58, '#ffcc94') + ground('#664f56', '#594c56') +
+    path('M0 290 640 252v108H0Z', '#a87153') +
+    repeat(5, i => line(`M0 ${288 + 17 * i} 640 ${248 + 18 * i}`, '#cf9870', 3)) +
+    ellipse(332, 280, 103, 19, '#805b50') +
+    group(332, 278, path(`M-37 0-${51 + beat * 3} -${height}H${51 + beat * 3}L37 0Z`, '#7ab2ac', '#d3d6b2', 4) +
+      ellipse(0, -height, 52 + beat * 3, 12, '#b9c9a9') + ellipse(0, -height + 1, 44, 7, '#689296') +
+      repeat(4, i => line(`M${-41 - i} -${19 + i * 13}q37 10 84 0`, '#c3d6b9', 3)) +
+      line(`M-36 -${height - 18}l12 37`, '#e4ead0', 5)) +
+    (beat === 1 ? path('M640 168 486 153l-70 36-27 33q-3 14 14 11l57-32q43 17 74 4l106 36Z', '#c38e74', '#956b63', 3) : '') + grain('#efc69b');
+}
+
+function meeting(beat) {
+  const paper = rect(135, 47, 410, 265, '#f2e4c9', 6) + line('M338 50v260', '#d2bd9b', 3) + repeat(9, i => line(`M152 ${80 + i * 24}h376`, '#e1ceab', 1));
+  const ink = '#2f2730';
+  const body = group(beat === 2 ? 403 : 248, 169, circle(0, -31, 19, '#f2e4c9') + line('M-19-31a19 19 0 1 1 38 0 19 19 0 1 1-38 0m19 19v49m0-31-31 20m31-20 26 15m-26 16-20 31m20-31 24 29', ink, 5));
+  return sky('#866b76', '#4b455b') + paper +
+    (beat > 0 ? ellipse(409, 217, 57, 34, '#dbc69e') + line('M351 217a58 31 0 1 0 116 0 58 31 0 1 0-116 0', ink, 4) : '') +
+    (beat === 1 ? line('M410 202 545 104', '#b1694d', 10) + path('M407 206l9-18 5 6Z', ink) : '') + body + grain('#af8d75');
+}
+
+const remixScenes = { 'pov-time-travel': vault, 'product-twist': travelCup, 'stick-rant': meeting };
+for (const [id, draw] of Object.entries(remixScenes)) {
+  await Promise.all([0, 1, 2].map(beat => publish(`remix-${id}-${beat}`, draw(beat))));
+}
+
 if (process.argv.includes('--cover')) {
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch({ executablePath: process.env.VPM_CHROMIUM });

@@ -1,5 +1,7 @@
 @layer base, components, responsive;
 
+[hidden] { display: none; }
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -43,7 +45,6 @@
   a, p, pre, code { overflow-wrap: anywhere; }
   img { display: block; max-width: 100%; height: auto; }
   svg { flex: none; vertical-align: middle; }
-  [hidden] { display: none; }
   pre, code { font-family: var(--mono); }
   pre { margin: 0; white-space: pre-wrap; }
 }
@@ -72,7 +73,26 @@
   .mono-label, .output-meta, .lens, .timecode { font-family: var(--mono); font-size: .75rem; letter-spacing: .025em; }
   .mono-label { display: inline-flex; align-items: center; gap: .42rem; color: var(--text-muted); text-transform: uppercase; }
   .studio { margin-top: 14px; }
-  .track-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius); }
+  .studio-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem; margin-bottom: 8px; }
+  .workflow-switch { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--border-subtle); border-radius: var(--radius); background: var(--bg-surface); }
+  .workflow-tab, .guide-trigger { font-size: .86rem; font-weight: 650; color: var(--text-body); }
+  .workflow-tab { border-color: transparent; background: transparent; padding-inline: .9rem; white-space: nowrap; }
+  .workflow-tab[aria-pressed="true"] { color: var(--text-primary); background: var(--bg-raised); border-color: var(--border-control); }
+  .guide-trigger { background: var(--bg-surface); }
+  .guide-trigger span { text-decoration: underline; text-underline-offset: .22em; }
+  .guide-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: .65rem; align-items: end; padding: 12px; margin-bottom: 8px; }
+  .studio-compile { width: 100%; margin-top: .65rem; }
+  .remix-input .starters + label, .edit-input select + label { margin-top: .55rem; }
+  .edit-copy { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 650; white-space: nowrap; }
+  .edit-result { padding: 12px; }
+  .edit-frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .edit-frames figure { margin: 0; background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius); }
+  .edit-frames figcaption { padding: .45rem .6rem; color: var(--text-body); font-size: .8rem; }
+  .edit-directive { margin-top: .65rem; }
+  .edit-directive dl, .edit-directive dd { margin: 0; }
+  .edit-directive dt { font-size: .9rem; font-weight: 700; }
+  .edit-directive pre { overflow-wrap: anywhere; }
+  .track-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius); }
   .track-tab { display: flex; align-items: center; justify-content: center; gap: .56rem; min-width: 0; border: 0; border-radius: 0; background: var(--bg-surface); color: var(--text-muted); font-size: .89rem; font-weight: 650; min-height: 46px; }
   .track-tab[aria-pressed="true"] { background: var(--bg-raised); color: var(--text-primary); box-shadow: inset 0 -2px var(--signal); }
   .workbench { display: grid; grid-template-columns: minmax(290px, .39fr) minmax(0, 1fr); align-items: start; gap: 14px; margin-top: 12px; }
@@ -97,7 +117,6 @@
   .select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .7rem; padding-bottom: .5rem; }
   .select-grid select { border-radius: 12px; font-size: .86rem; }
   .compile { display: flex; justify-content: center; align-items: center; gap: .45rem; background: var(--signal-fill); border: 1px solid var(--signal); color: var(--text-primary); font-weight: 740; line-height: 1.2; }
-  .idea-group .compile { width: 100%; margin-top: .65rem; }
   .shot-settings { margin-top: .65rem; }
   .shot-settings summary { color: var(--text-body); }
   .form-error { font-size: .875rem; }
@@ -212,9 +231,12 @@
     .hero-inner { padding-block: 14px; }
     .hero p { font-size: .86rem; }
     .studio { margin-top: 12px; }
-    .track-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .track-tab { text-align: left; min-height: 44px; }
-    .track-tab svg { width: 16px; height: 16px; }
+    .track-tab { padding: .2rem; line-height: 1.15; font-size: .73rem; min-height: 44px; }
+    .track-tab svg { display: none; }
+    .studio-controls { gap: .25rem; }
+    .workflow-tab, .guide-trigger { padding-inline: .34rem; font-size: .75rem; }
+    .guide-trigger { max-width: 108px; line-height: 1.2; }
+    .guide-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .workbench, .doc-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .workbench { margin-top: 12px; }
     .direction { padding: 10px 12px 3px; }

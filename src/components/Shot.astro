@@ -3,9 +3,9 @@ import Icon from './Icon.astro';
 import Frame from './Frame.astro';
 import { shotPreview } from '../lib/filmstrip';
 import type { Shot, Storyboard } from '../lib/compiler';
-interface Props { board: Storyboard; shot?: Shot }
-const { shot, board } = Astro.props;
-const preview = shot ? shotPreview(shot, board) : null;
+interface Props { board: Storyboard; shot?: Shot; remixed?: boolean }
+const { shot, board, remixed } = Astro.props;
+const preview = shot ? shotPreview(shot, board, remixed) : null;
 ---
 <article class="shot">
   <div class="shot-top">

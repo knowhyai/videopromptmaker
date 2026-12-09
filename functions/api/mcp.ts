@@ -1,8 +1,10 @@
 import { compileStoryboard, lintPrompt, trackTools } from '../../src/lib/compiler';
-import { durations, energy, languages, modelIds, models, ratios, trackIds, tracks, type Track } from '../../src/lib/catalog';
+import { creatorTracks, durations, energy, languages, modelIds, models, ratios, trackIds, tracks, type Track } from '../../src/lib/catalog';
+
+import { clarifyVideoBrief, compileSceneEdit, editModeIds, remixViral, vibeIds, workflowIds, workflows } from '../../src/lib/workflows';
 
 const versions = ['2025-03-26', '2024-11-05'];
-const serverInfo = { name: 'videopromptmaker', version: '1.0.0' };
+const serverInfo = { name: 'videopromptmaker', version: '2.0.0' };
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const object = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const fields = {
@@ -15,24 +17,59 @@ const fields = {
   language: { type: 'string', enum: languages, description: 'Prompt template language. Custom premise wording is preserved.' },
 };
 const tool = (name: string, description: string, inputSchema: ReturnType<typeof object>) => ({ name, description, inputSchema, annotations });
+const trackField = { type: 'string', enum: trackIds };
+const editField = { type: 'string', enum: editModeIds };
+const outlineField = { type: 'string', minLength: 1, maxLength: 4000, description: 'A reference outline used only to identify structural patterns' };
+const topicField = { ...fields.idea, description: 'Original subject matter for the new video, in narrative order' };
 const specialized = trackIds.filter(track => track !== 'cinematic');
+const newTracks = new Set(Object.keys(creatorTracks));
+const trackTool = (track: Track) => tool(trackTools[track], tracks[track].description, object(fields, ['idea']));
 const tools = [
   tool('list_video_tracks', 'List creator tracks, model formats, and supported durations.', object({})),
-  ...specialized.map(track => tool(trackTools[track], tracks[track].description, object(fields, ['idea']))),
-  tool('adapt_prompt_for_model', 'Turn a premise into shot prompts for a chosen model. Defaults to the cinematic track.', object({ ...fields, track: { type: 'string', enum: trackIds } }, ['idea', 'model'])),
+  ...specialized.filter(track => !newTracks.has(track)).map(trackTool),
+  tool('adapt_prompt_for_model', 'Turn a premise into shot prompts for a chosen model. Defaults to the cinematic track.', object({ ...fields, track: trackField }, ['idea', 'model'])),
   tool('lint_video_prompt', 'Check a text prompt for camera, lighting, length, and camera conflicts.', object({ prompt: { type: 'string', minLength: 1, maxLength: 6000 } }, ['prompt'])),
+  tool('clarify_video_brief', 'Ask three direction questions with defaults, or route a specific brief to an exact tool and arguments.', object({
+    idea: fields.idea, workflow: { type: 'string', enum: workflowIds }, vibe: { type: 'string', enum: vibeIds },
+    model: fields.model, track: trackField, editMode: editField, outline: outlineField, topic: topicField,
+  })),
+  tool('deconstruct_and_remix_viral', 'Extract hook, pacing and camera cadence and compile three original shots for a new topic.', object({
+    outline: outlineField, topic: topicField, track: trackField, model: fields.model, ratio: fields.ratio, style: fields.style, language: fields.language,
+  }, ['outline', 'topic'])),
+  tool('compile_subject_scene_edit', 'Direct an edit to a prop, outfit, background, light, or original virtual presenter with preservation and negative guards.', object({
+    idea: fields.idea, model: fields.model, editMode: editField,
+  }, ['idea', 'editMode'])),
+  ...specialized.filter(track => newTracks.has(track)).map(trackTool),
 ];
+
+const workflowTools: Readonly<Record<string, (input: Record<string, unknown>) => unknown>> = {
+  clarify_video_brief: clarifyVideoBrief,
+  deconstruct_and_remix_viral: remixViral,
+  compile_subject_scene_edit: compileSceneEdit,
+};
 
 const resources = [
   ...trackIds.map(id => ({ uri: `vpm://tracks/${id}`, name: tracks[id].label, description: tracks[id].description, mimeType: 'application/json', data: { id, ...tracks[id] } })),
   ...modelIds.map(id => ({ uri: `vpm://models/${id}`, name: models[id].name, description: models[id].syntax, mimeType: 'application/json', data: { id, ...models[id] } })),
+  ...workflowIds.map(id => ({ uri: `vpm://workflows/${id}`, name: workflows[id].label, description: workflows[id].description, mimeType: 'application/json',
+    data: { id, ...workflows[id], tools: id === 'create' ? Object.values(trackTools) : [id === 'viral-remix' ? 'deconstruct_and_remix_viral' : 'compile_subject_scene_edit'] } })),
 ];
+const ideaArgument = { name: 'idea', description: 'Story premise in one sentence', required: true };
 const prompts = [
-  { name: 'direct_anime_episode', track: 'anime-drama', description: 'Direct a motion-comic scene with a repeatable character anchor.' },
-  { name: 'create_faceless_short', track: 'faceless', description: 'Plan a vertical short around a visible three-second hook.' },
-  { name: 'direct_kids_story', track: 'kids-animation', description: 'Direct a gentle children’s story with child-safe visual guards.' },
-] as const;
-const promptArguments = [{ name: 'idea', description: 'Story premise in one sentence', required: true }] as const;
+  { name: 'direct_anime_episode', tool: trackTools['anime-drama'], description: 'Direct a motion-comic scene with a repeatable character anchor.', arguments: [ideaArgument] },
+  { name: 'create_faceless_short', tool: trackTools.faceless, description: 'Plan a vertical short around a visible three-second hook.', arguments: [ideaArgument] },
+  { name: 'direct_kids_story', tool: trackTools['kids-animation'], description: 'Direct a gentle children’s story with child-safe visual guards.', arguments: [ideaArgument] },
+  { name: 'socratic_video_kickoff', tool: 'clarify_video_brief', description: 'Suggest direction choices and an exact compilation route.', arguments: [{ ...ideaArgument, required: false }] },
+  { name: 'remix_viral_short', tool: 'deconstruct_and_remix_viral', description: 'Transfer the reference pacing to a new topic with original visuals.', arguments: [
+    { name: 'outline', description: 'Reference beat outline', required: true },
+    { name: 'topic', description: 'Original topic to film', required: true },
+  ] },
+  { name: 'edit_product_scene', tool: 'compile_subject_scene_edit', description: 'Direct a controlled prop or scene edit while preserving the original subject.', arguments: [
+    { ...ideaArgument, description: 'Visible edit to the original scene' },
+    { name: 'editMode', description: 'Allowed edit mode, default prop-product-swap', required: false },
+  ] },
+];
+
 const content = (result: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] });
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -55,6 +92,7 @@ function callTool(params: Record<string, unknown>) {
       models: modelIds.map(id => ({ id, ...models[id] })), durations,
     });
     if (definition.name === 'lint_video_prompt') return content(lintPrompt(args.prompt as string));
+    if (Object.hasOwn(workflowTools, definition.name)) return content(workflowTools[definition.name](args));
     const track = specialized.find(id => trackTools[id] === definition.name) ?? args.track as Track | undefined;
     return content(compileStoryboard({ ...args, ...(track ? { track } : {}) }));
   } catch (error) {
@@ -75,12 +113,27 @@ function dispatch(method: string, params: Record<string, unknown>) {
       if (!resource) throw new RpcError(-32002, 'Resource not found.');
       return { contents: [{ uri: resource.uri, mimeType: resource.mimeType, text: JSON.stringify(resource.data, null, 2) }] };
     }
-    case 'prompts/list': return { prompts: prompts.map(({ name, description }) => ({ name, description, arguments: promptArguments })) };
+    case 'prompts/list': return { prompts: prompts.map(({ tool: _tool, ...prompt }) => prompt) };
     case 'prompts/get': {
       const prompt = prompts.find(entry => entry.name === params.name);
-      const args = params.arguments;
-      if (!prompt || !isObject(args) || typeof args.idea !== 'string' || !args.idea.trim() || args.idea.length > 600) throw new RpcError(-32602, 'Choose a known prompt and supply an idea of 1–600 characters.');
-      return { description: prompt.description, messages: [{ role: 'user', content: { type: 'text', text: `${prompt.description} Use ${trackTools[prompt.track]} with this premise: ${JSON.stringify(args.idea.trim())}` } }] };
+      const args = params.arguments ?? {};
+      if (!prompt || !isObject(args)) throw new RpcError(-32602, 'Choose a known prompt and supply an arguments object.');
+      const values: Record<string, string> = {};
+      for (const argument of prompt.arguments) {
+        const value = args[argument.name];
+        if (value === undefined && !argument.required) continue;
+        const max = argument.name === 'outline' ? 4000 : 600;
+        if (typeof value !== 'string' || !value.trim() || value.length > max) throw new RpcError(-32602, `Supply ${argument.name} with 1–${max} characters.`);
+        values[argument.name] = value.trim();
+      }
+      if (prompt.name === 'edit_product_scene') {
+        values.editMode ??= 'prop-product-swap';
+        if (!editModeIds.includes(values.editMode as typeof editModeIds[number])) throw new RpcError(-32602, 'Choose a supported edit mode.');
+      }
+      const instruction = ['direct_anime_episode', 'create_faceless_short', 'direct_kids_story'].includes(prompt.name)
+        ? `Use ${prompt.tool} with this premise: ${JSON.stringify(values.idea)}`
+        : `Use ${prompt.tool} with these arguments: ${JSON.stringify(values)}`;
+      return { description: prompt.description, messages: [{ role: 'user', content: { type: 'text', text: `${prompt.description} ${instruction}` } }] };
     }
     default: throw new RpcError(-32601, 'Method not found.');
   }
