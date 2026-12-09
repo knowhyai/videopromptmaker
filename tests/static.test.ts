@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { publicPaths } from '../src/lib/routes';
+import { bilingualPaths, englishPaths, publicPaths } from '../src/lib/routes';
 import { trackEditorial } from '../src/lib/track-guides';
 
 function files(dir: string): string[] {
@@ -35,11 +35,38 @@ describe('production static output', () => {
   it('publishes the six pre-selected interactive landings in the sitemap and llms guide', () => {
     const llms = readFileSync('dist/llms.txt', 'utf8');
     const routes = ['pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad', 'viral-remix', 'scene-edit'];
-    expect(publicPaths).toHaveLength(25);
+    expect(englishPaths).toHaveLength(25);
     for (const id of routes) {
       expect(llms).toContain(`https://videopromptmaker.com/${id}/`);
       const html = readFileSync(`dist/${id}/index.html`, 'utf8');
       expect(html).toContain(id === 'viral-remix' || id === 'scene-edit' ? `data-workflow="${id}"` : `data-track="${id}"`);
+    }
+  });
+  it('pairs all 17 Chinese routes with static English equivalents and self canonicals', () => {
+    const llms = readFileSync('dist/llms.txt', 'utf8');
+    const expected = ['/', '/anime-drama/', '/faceless/', '/shorts-script/', '/stick-figure/', '/kids-animation/', '/pov-first-person/', '/talking-pets/', '/mystery-horror/', '/product-ad/', '/seedance/', '/kling/', '/veo/', '/viral-remix/', '/scene-edit/', '/mcp/', '/skill/'];
+    expect([...bilingualPaths].sort()).toEqual(expected.sort());
+    for (const path of expected) {
+      const zhPath = `/zh${path}`;
+      const en = readFileSync(join('dist', path, 'index.html'), 'utf8');
+      const zh = readFileSync(join('dist', zhPath, 'index.html'), 'utf8');
+      expect(llms).toContain(`https://videopromptmaker.com${zhPath}`);
+      expect(zh).toContain('<html lang="zh-Hans">');
+      expect(zh).toMatch(/<h1[^>]*>[^<]*\p{Script=Han}/u);
+      expect(en).toContain('<html lang="en">');
+      expect(en).toContain(`data-language-switch href="${zhPath}"`);
+      expect(zh).toContain(`data-language-switch href="${path}"`);
+      for (const html of [zh, en]) {
+        expect(html).toContain(`hreflang="zh-Hans" href="https://videopromptmaker.com${zhPath}"`);
+        expect(html).toContain(`hreflang="en" href="https://videopromptmaker.com${path}"`);
+        expect(html).toContain(`hreflang="x-default" href="https://videopromptmaker.com${path}"`);
+        expect(html).not.toContain('rel="noopener noreferrer sponsored"');
+      }
+      if (path !== '/mcp/' && path !== '/skill/') {
+        expect(zh).toContain('value="zh" selected');
+        expect(zh).toContain('"@type":"FAQPage"');
+        expect(zh).toContain('class="shot"');
+      }
     }
   });
   it('keeps each track guide between 600 and 800 words', () => {

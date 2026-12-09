@@ -106,13 +106,28 @@ export const editModeIds = Object.keys(editModes) as EditMode[];
 
 const disallowedEdit = /\b(?:deep[\s-]?fakes?|face[\s-]?(?:swap|replacement|swapping)|(?:swap|replace|transplant|clone)\b.{0,45}\b(?:faces?|identit(?:y|ies)|voices?)|(?:celebrity|public figure|real[\s-]person|lookalike|impersonat\w*)\b|(?:put|use|apply)\b.{0,65}\b(?:face|likeness)\b.{0,28}\b(?:on|onto|over)|(?:make|transform)\b.{0,38}\b(?:look|sound)\s+like|(?:copy|mimic|imitate)\b.{0,45}\b(?:likeness|appearance|voice))|换脸|换面|深度伪造|明星|冒充|克隆声音/isu;
 
-export function compileSceneEdit(input: Record<string, unknown>) {
+const chineseEditDetails: Record<EditMode, { directive: string; lock: string; guard: string }> = {
+  'prop-product-swap': { directive: '将替换道具对准现有握持点或支撑面，匹配比例、运动模糊、遮挡、接触阴影和反光。', lock: '保持手指、手腕动作、接触点、主体造型、机位轨迹与背景。', guard: '避免手指穿模、商品悬浮、包装形状变化和标志闪烁。' },
+  'outfit-restyle': { directive: '逐帧处理服装或画面风格，让布料跟随动作，延续褶皱、光影和遮挡关系。', lock: '保持原主体、比例、表演节奏、视线、肢体与运镜。', guard: '避免身份替换、服装闪烁、纹理爬动、比例变化或动作漂移。' },
+  'background-relight': { directive: '换景后将主光、补光与轮廓光同步到原主体。对齐地平线、阴影平面、反射与透视。', lock: '保持前景蒙版、主体造型、道具位置、动作时序和镜头视差。', guard: '避免光晕、光照闪烁、阴影方向不一致、抠像硬边和地平线滑动。' },
+  'presenter-gesture': { directive: '使用原创虚拟主持人。让口型与给定语音对齐，在自然停顿时眨眼，配合关键词做一次克制的手势。', lock: '保持虚拟角色设计、朝向镜头的视线、服装、手部结构、口播节奏与构图。', guard: '避免冒充真人、替换身份、克隆声音、下颌抖动、表情凝固和手势夸张。' },
+};
+
+const chineseEditAdapters: Record<Model, string> = {
+  seedance: '用源首帧固定主体，在原有镜头时序中延续修改。',
+  kling: '先描述修改对象和可见动作，保持接触和惯性连贯。',
+  veo: '按连续镜头描述编辑，单独标出口播和音效的时间。',
+  sora: '在连续镜头中保持动作、光影与编辑效果一致。',
+  wan: '用一句简洁的正向指令写明可见变化与动作。',
+};
+
+export function compileSceneEdit(input: Record<string, unknown>, zh = false) {
   const { editMode = 'prop-product-swap', model = 'seedance' } = input;
   if (!editModeIds.includes(editMode as EditMode)) throw new Error('Choose a supported edit mode.');
   if (!modelIds.includes(model as Model)) throw new Error('Choose a supported model.');
   const request = field(input.idea, 'an edit brief', 600);
   if (disallowedEdit.test(request.normalize('NFKC'))) throw new Error('Describe an edit to an original subject’s props, style, scene, lighting or virtual performance.');
-  const selected = editModes[editMode as EditMode];
+  const selected = (zh ? chineseEditDetails : editModes)[editMode as EditMode];
   const adapters: Record<Model, string> = {
     seedance: 'Anchor the source frame at the opening and carry the effect through the original shot timing.',
     kling: 'Describe the changed subject and visible action first; keep contact and inertia physically consistent.',
@@ -122,9 +137,9 @@ export function compileSceneEdit(input: Record<string, unknown>) {
   };
   return {
     mode: 'scene-edit' as const, editMode: editMode as EditMode, model: model as Model,
-    directive: `${selected.directive} Requested change: “${request}” ${adapters[model as Model]}`,
+    directive: zh ? `${selected.directive} 修改要求：“${request}” ${chineseEditAdapters[model as Model]}` : `${selected.directive} Requested change: “${request}” ${adapters[model as Model]}`,
     preservationLock: selected.lock,
-    negativeGuard: `${selected.guard} No identity substitution or impersonation.`,
+    negativeGuard: zh ? `${selected.guard} 禁止替换身份或冒充他人。` : `${selected.guard} No identity substitution or impersonation.`,
   };
 }
 

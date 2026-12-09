@@ -52,3 +52,25 @@ Prompts: direct_anime_episode, create_faceless_short, direct_kids_story, socrati
 - [About](https://videopromptmaker.com/about/)
 - [Privacy](https://videopromptmaker.com/privacy/)
 - [Terms](https://videopromptmaker.com/terms/)
+
+## 简体中文
+
+可在浏览器导入 STORYBOARD.md、复制逐镜提示词并导出 Markdown 或 JSON。
+
+- [中文导演台](https://videopromptmaker.com/zh/)
+- [漫剧分镜](https://videopromptmaker.com/zh/anime-drama/)
+- [不露脸短视频](https://videopromptmaker.com/zh/faceless/)
+- [短视频脚本](https://videopromptmaker.com/zh/shorts-script/)
+- [火柴人动画](https://videopromptmaker.com/zh/stick-figure/)
+- [幼儿启蒙动画](https://videopromptmaker.com/zh/kids-animation/)
+- [POV 第一视角](https://videopromptmaker.com/zh/pov-first-person/)
+- [拟人萌宠](https://videopromptmaker.com/zh/talking-pets/)
+- [悬疑怪谈](https://videopromptmaker.com/zh/mystery-horror/)
+- [商业带货广告](https://videopromptmaker.com/zh/product-ad/)
+- [即梦 Seedance](https://videopromptmaker.com/zh/seedance/)
+- [可灵 Kling](https://videopromptmaker.com/zh/kling/)
+- [Google Veo 3](https://videopromptmaker.com/zh/veo/)
+- [爆款拆解](https://videopromptmaker.com/zh/viral-remix/)
+- [主体与场景编辑](https://videopromptmaker.com/zh/scene-edit/)
+- [MCP 接入与演练](https://videopromptmaker.com/zh/mcp/)
+- [本地 Agent Skill](https://videopromptmaker.com/zh/skill/)

@@ -258,6 +258,10 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
 
 export type Storyboard = ReturnType<typeof compileStoryboard>;
 export type Shot = Storyboard['shots'][number];
+export type StoryboardDocument = Omit<Storyboard, 'direction' | 'total'> & {
+  total: number;
+  direction: Omit<Direction, 'shots'> & { shots: number };
+};
 
 export function shotMarkdown(shot: Shot) {
   return [
@@ -267,7 +271,7 @@ export function shotMarkdown(shot: Shot) {
   ].join('\n\n');
 }
 
-export function storyboardMarkdown(storyboard: Storyboard) {
+export function storyboardMarkdown(storyboard: StoryboardDocument) {
   const { direction, total, shots, anchor, version } = storyboard;
   return [
     '# STORYBOARD', `Format VPM ${version} · ${tracks[direction.track].label} · ${models[direction.model].name} · ${direction.ratio} · ${total}s\n\n> ${direction.idea}`,

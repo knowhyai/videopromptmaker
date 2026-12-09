@@ -1,0 +1,48 @@
+---
+import Site from '../../layouts/Site.astro';
+import Hero from '../../components/Hero.astro';
+import Studio from '../../components/Studio.astro';
+import Faq from '../../components/Faq.astro';
+import { trackIds } from '../../lib/catalog';
+import { faqSchema } from '../../lib/editorial';
+import { zhHomeFaq, zhLandings } from '../../lib/zh-editorial';
+
+const title = 'AI 视频分镜提示词生成器 · VideoPromptMaker 中文导演台';
+const description = '从一句创意生成漫剧、不露脸短视频、火柴人等十类分镜，复制即梦 Seedance、可灵 Kling 或 Veo 的中文提示词。';
+const schema = [
+  { '@type': 'SoftwareApplication', name: 'VideoPromptMaker', applicationCategory: 'MultimediaApplication', operatingSystem: 'Web', description, url: 'https://videopromptmaker.com/zh/', inLanguage: 'zh-Hans', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+  faqSchema(zhHomeFaq),
+];
+---
+<Site {title} {description} {schema}>
+  <Hero title="一句创意，逐镜成片" description="编排视频分镜，一键复制即梦、可灵和 Veo 提示词。" />
+  <Studio />
+  <div class="shell editorial">
+    <section class="section-rule" id="tracks">
+      <h2>创作赛道</h2>
+      <div class="text-grid">
+        {trackIds.filter(id => id !== 'cinematic').map(id => <a href={`/zh/${id}/`}><h3>{zhLandings[id].title}</h3><p>{zhLandings[id].description}</p></a>)}
+        <a href="#studio"><h3>电影感分镜</h3><p>编排机位、焦段、布光和镜头衔接。</p></a>
+      </div>
+    </section>
+    <section class="section-rule" id="workflows">
+      <h2>创作流程</h2>
+      <div class="text-grid">
+        <a href="#studio"><h3>原创分镜</h3><p>用一句创意编排连续的动作和运镜。</p></a>
+        {(['viral-remix', 'scene-edit'] as const).map(id => <a href={`/zh/${id}/`}><h3>{zhLandings[id].title}</h3><p>{zhLandings[id].description}</p></a>)}
+      </div>
+    </section>
+    <section class="section-rule" id="models">
+      <h2>视频模型提示词</h2>
+      <div class="text-grid">
+        {(['seedance', 'kling', 'veo'] as const).map(id => <a href={`/zh/${id}/`}><h3>{zhLandings[id].title}</h3><p>{zhLandings[id].description}</p></a>)}
+      </div>
+    </section>
+    <section class="reading section-rule">
+      <h2>从首帧到成片</h2>
+      <p>每张分镜卡片包含视频提示词、首帧描述、对白与负面约束。用 Markdown 记录拍摄计划，或用 JSON 对接自动化流程。</p>
+      <p>在 Agent 中使用<a href="/zh/mcp/">远程 MCP 工具</a>，也可以离线运行<a href="/zh/skill/">本地 Agent Skill</a>。</p>
+    </section>
+    <Faq items={zhHomeFaq} />
+  </div>
+</Site>
