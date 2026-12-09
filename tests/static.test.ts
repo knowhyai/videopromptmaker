@@ -1,0 +1,52 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { publicPaths } from '../src/lib/routes';
+import { trackEditorial } from '../src/lib/track-guides';
+
+function files(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? files(path) : [path];
+  });
+}
+
+describe('production static output', () => {
+  it('contains zero references to any excluded domain', () => {
+    const excluded = ['knowhy', 'uidesignmd', 'pixelartvfx', 'noaitell'].map((domain, index) => domain + '.' + (index ? 'com' : 'net'));
+    const matches = files('dist').filter(file => excluded.some(domain => readFileSync(file).toString('latin1').toLowerCase().includes(domain)));
+    expect(matches).toEqual([]);
+  });
+  it('has canonical HTML and sitemap dates for every public page', () => {
+    const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
+    expect(sitemap.match(/<lastmod>/g)).toHaveLength(publicPaths.length);
+    for (const path of publicPaths) {
+      const url = `https://videopromptmaker.com${path}`;
+      const html = readFileSync(join('dist', path, 'index.html'), 'utf8');
+      expect(html).toContain(`rel="canonical" href="${url}"`);
+      expect(sitemap).toContain(`<loc>${url}</loc><lastmod>`);
+      expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+      if (path.startsWith('/guides/') && path !== '/guides/') expect(html).toContain('"@type":"Article"');
+    }
+    const home = readFileSync('dist/index.html', 'utf8');
+    expect(home).toContain('"@type":"SoftwareApplication"');
+    expect(home).toContain('"@type":"FAQPage"');
+  });
+  it('keeps each track guide between 600 and 800 words', () => {
+    for (const [track, guide] of Object.entries(trackEditorial)) {
+      const count = guide.sections.flat().join(' ').trim().split(/\s+/).length;
+      expect(count, track).toBeGreaterThanOrEqual(600);
+      expect(count, track).toBeLessThanOrEqual(800);
+      expect(readFileSync(`dist/${track}/index.html`, 'utf8')).toContain('"@type":"FAQPage"');
+    }
+  });
+  it('provides crawler policy and a 1200×630 PNG preview', () => {
+    const policy = readFileSync('dist/robots.txt', 'utf8');
+    for (const agent of ['*', 'GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-Web', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended']) {
+      expect(policy).toContain(`User-agent: ${agent}\nAllow: /`);
+    }
+    const png = readFileSync('dist/og-cover.png');
+    expect(png.subarray(12, 16).toString()).toBe('IHDR');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+});

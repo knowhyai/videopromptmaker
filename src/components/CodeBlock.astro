@@ -1,0 +1,8 @@
+---
+import Icon from './Icon.astro';
+const { id, title, code } = Astro.props;
+---
+<section class="code-block" aria-labelledby={`${id}-heading`}>
+  <div class="code-head"><h3 id={`${id}-heading`}>{title}</h3><button type="button" data-copy-target={id} aria-label={`Copy ${title}`}><Icon name="copy" /> Copy</button></div>
+  <pre id={id}><code>{code}</code></pre>
+</section>

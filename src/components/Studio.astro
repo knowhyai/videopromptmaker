@@ -1,0 +1,189 @@
+---
+import Icon from './Icon.astro';
+import Shot from './Shot.astro';
+import { energy, modelIds, models, trackIds, tracks, ratios, durations, type Track, type Model } from '../lib/catalog';
+import { compileStoryboard, defaults } from '../lib/compiler';
+
+const { track = 'cinematic', model = 'seedance' } = Astro.props as { track?: Track; model?: Model };
+const direction = defaults(track, model);
+const board = compileStoryboard({ ...direction });
+const trackOrder = [...trackIds.filter(id => id !== 'cinematic'), 'cinematic' as const];
+---
+<section class="shell studio" id="studio" data-studio data-track={track} data-model={model} aria-label="Director studio">
+  <div class="track-strip" role="group" aria-label="Creator track">
+    {trackOrder.map(id => <button class="track-tab" type="button" data-track-id={id} aria-pressed={id === track}><Icon name={tracks[id].icon} /><span>{tracks[id].short}</span></button>)}
+  </div>
+  <div class="workbench">
+    <form class="direction panel" id="direction-form">
+      <div class="panel-heading">
+        <h2>Direction</h2><span class="local-indicator"><span class="rec-dot"></span> LOCAL STUDIO</span>
+      </div>
+      <p class="track-description">{tracks[track].description}</p>
+      <fieldset>
+        <legend>Video model</legend>
+        <div class="model-pills">
+          {modelIds.map(id => <button type="button" class="pill" data-model-id={id} aria-pressed={id === model} title={models[id].name}>{models[id].label}</button>)}
+        </div>
+      </fieldset>
+      <div class="idea-group">
+        <label for="idea">Your video idea</label>
+        <textarea id="idea" name="idea" rows="2" maxlength="600" required aria-describedby="idea-note">{direction.idea}</textarea>
+        <div class="compile-row">
+          <p class="field-note" id="idea-note">Write one sentence or choose a starter.</p>
+          <button class="compile" type="submit">Compile storyboard <Icon name="arrow" /></button>
+        </div>
+        <div class="starters" aria-label="Story starters" role="group">
+          {tracks[track].starters.map((starter, index) => <button class="starter" type="button" data-starter={index} aria-pressed={index === 0}>{starter.label}</button>)}
+        </div>
+      </div>
+      <div class="select-grid">
+        <div><label for="ratio">Aspect ratio</label><select name="ratio" id="ratio">{ratios.map(ratio => <option selected={direction.ratio === ratio}>{ratio}</option>)}</select></div>
+        <div><label for="shots">Duration</label><select name="shots" id="shots">{Object.entries(durations).map(([count, length]) => <option value={count} selected={direction.shots === Number(count)}>{length}s · {count} shots</option>)}</select></div>
+        <div><label for="style">Visual style</label><select name="style" id="style">{tracks[track].styles.map((style, index) => <option value={index}>{style.en}</option>)}</select></div>
+        <div><label for="energy">Camera energy</label><select name="energy" id="energy">{Object.entries(energy).map(([key, label]) => <option value={key} selected={direction.energy === key}>{label.en}</option>)}</select></div>
+      </div>
+      <div class="direction-end">
+        <div><label for="language">Prompt language</label><select name="language" id="language"><option value="en">English</option><option value="zh">中文</option><option value="both">EN + 中文</option></select></div>
+      </div>
+      <p class="form-error" role="status"></p>
+    </form>
+    <section class="output panel" aria-labelledby="output-title">
+      <div class="panel-heading output-heading">
+        <h2 id="output-title" tabindex="-1">Storyboard</h2><span class="output-meta">{board.total}s · {board.shots.length} SHOTS · {direction.ratio}</span>
+      </div>
+      <div class="export-bar" aria-label="Export storyboard" role="group">
+        <button type="button" data-export="all"><Icon name="copy" /> Copy all prompts</button>
+        <button type="button" data-export="md"><Icon name="download" /> Markdown</button>
+        <button type="button" data-export="json"><Icon name="download" /> JSON</button>
+        <button type="button" data-export="mcp"><Icon name="code" /> Copy MCP call</button>
+      </div>
+      <div class="filmstrip">
+        <section class="anchor" aria-labelledby="anchor-title">
+          <div class="anchor-head"><h3 id="anchor-title">Character &amp; visual bible</h3><button type="button" data-export="anchor"><Icon name="copy" /> Copy anchor</button></div>
+          <p class="anchor-text">{board.anchor}</p>
+        </section>
+        <div class="shots">{board.shots.map(shot => <Shot shot={shot} />)}</div>
+      </div>
+    </section>
+  </div>
+  <template id="shot-template"><Shot /></template>
+  <noscript><p class="field-note">This sample is available as plain text. Enable JavaScript to compile a new storyboard in your browser.</p></noscript>
+</section>
+<script>
+  import { announce, copyText, downloadText } from '../lib/browser-ui';
+  import { tracks, type Model, type Track } from '../lib/catalog';
+  import { compileStoryboard, defaults, shotMarkdown, storyboardCall, storyboardMarkdown, type Shot } from '../lib/compiler';
+
+  const studio = document.querySelector<HTMLElement>('[data-studio]');
+  if (studio) {
+    const find = <T extends Element = HTMLElement>(selector: string) => studio.querySelector<T>(selector)!;
+    const all = <T extends Element = HTMLButtonElement>(selector: string) => Array.from(studio.querySelectorAll<T>(selector));
+    const form = find<HTMLFormElement>('form');
+    const idea = find<HTMLTextAreaElement>('#idea');
+    const style = find<HTMLSelectElement>('#style');
+    const language = find<HTMLSelectElement>('#language');
+    const shots = find('.shots');
+    const template = find<HTMLTemplateElement>('template');
+    let track = studio.dataset.track as Track;
+    let model = studio.dataset.model as Model;
+    let presetIndex = 0;
+    let board = compileStoryboard({ ...defaults(track, model) });
+
+    function renderShot(shot: Shot) {
+      const fragment = template.content.cloneNode(true) as DocumentFragment;
+      fragment.querySelector('svg[data-diagram]')!.setAttribute('data-diagram', shot.frame);
+      for (const field of fragment.querySelectorAll<HTMLElement>('[data-field]')) {
+        const key = field.dataset.field as keyof Shot;
+        field.textContent = key === 'time' ? `${shot.time} · SHOT ${shot.id}` : String(shot[key]);
+      }
+      const button = fragment.querySelector<HTMLButtonElement>('[data-shot-copy]')!;
+      button.dataset.shotCopy = shot.id;
+      button.setAttribute('aria-label', `Copy shot ${shot.id}`);
+      return fragment;
+    }
+
+    function compile(feedback = false) {
+      const values = Object.fromEntries(new FormData(form));
+      try {
+        board = compileStoryboard({ ...values, track, model, shots: Number(values.shots), style: Number(values.style) });
+        find('.anchor-text').textContent = board.anchor;
+        find('.output-meta').textContent = `${board.total}s · ${board.shots.length} SHOTS · ${board.direction.ratio}`;
+        shots.replaceChildren(...board.shots.map(renderShot));
+        find('.form-error').textContent = '';
+        if (feedback) {
+          announce(`Storyboard compiled. ${board.shots.length} shots ready.`);
+          if (window.matchMedia('(max-width: 760px)').matches) {
+            const heading = find('#output-title');
+            heading.focus({ preventScroll: true });
+            heading.scrollIntoView({ block: 'start' });
+          }
+        }
+      } catch (error) {
+        find('.form-error').textContent = error instanceof Error ? error.message : 'Compilation failed.';
+      }
+    }
+
+    function updatePresets() {
+      const selected = tracks[track];
+      all('[data-starter]').forEach((button, index) => {
+        button.textContent = selected.starters[index].label;
+        button.setAttribute('aria-pressed', String(index === presetIndex));
+      });
+    }
+
+    function applyStarter() {
+      const { idea: premise } = tracks[track].starters[presetIndex];
+      idea.value = language.value === 'zh' ? premise.zh : premise.en;
+      updatePresets();
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      compile(true);
+    });
+    idea.addEventListener('input', () => { presetIndex = -1; updatePresets(); });
+    form.addEventListener('change', event => {
+      if (!(event.target instanceof HTMLSelectElement)) return;
+      if (event.target === language && presetIndex !== -1) applyStarter();
+      compile();
+    });
+    all('[data-track-id]').forEach(button => button.addEventListener('click', () => {
+      const nextTrack = button.dataset.trackId as Track;
+      if (track === nextTrack) return;
+      track = nextTrack;
+      all('[data-track-id]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+      const next = defaults(track, model);
+      find('.track-description').textContent = tracks[track].description;
+      find<HTMLSelectElement>('#ratio').value = next.ratio;
+      find<HTMLSelectElement>('#energy').value = next.energy;
+      style.replaceChildren(...tracks[track].styles.map((item, index) => new Option(item.en, String(index))));
+      if (presetIndex !== -1) { presetIndex = 0; applyStarter(); } else updatePresets();
+      compile();
+    }));
+    all('[data-model-id]').forEach(button => button.addEventListener('click', () => {
+      model = button.dataset.modelId as Model;
+      all('[data-model-id]').forEach(pill => pill.setAttribute('aria-pressed', String(pill === button)));
+      compile();
+    }));
+    all('[data-starter]').forEach(button => button.addEventListener('click', () => {
+      presetIndex = Number(button.dataset.starter);
+      applyStarter();
+      compile();
+    }));
+
+    shots.addEventListener('click', event => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-shot-copy]');
+      const shot = board.shots.find(item => item.id === button?.dataset.shotCopy);
+      if (shot) void copyText(shotMarkdown(shot), `Shot ${shot.id} copied.`);
+    });
+    all('[data-export]').forEach(button => button.addEventListener('click', () => {
+      switch (button.dataset.export) {
+        case 'anchor': void copyText(board.anchor, 'Visual bible copied.'); break;
+        case 'all': void copyText(storyboardMarkdown(board), 'All prompts copied.'); break;
+        case 'mcp': void copyText(JSON.stringify(storyboardCall(board.direction), null, 2), 'MCP call copied.'); break;
+        case 'md': downloadText('STORYBOARD.md', storyboardMarkdown(board), 'text/markdown;charset=utf-8'); break;
+        case 'json': downloadText('STORYBOARD.json', JSON.stringify(board, null, 2), 'application/json'); break;
+      }
+    }));
+  }
+</script>

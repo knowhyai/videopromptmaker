@@ -1,0 +1,28 @@
+---
+import Site from '../layouts/Site.astro';
+import Hero from '../components/Hero.astro';
+import Studio from '../components/Studio.astro';
+import Faq from '../components/Faq.astro';
+import { faqSchema, modelEditorial, type Editorial } from '../lib/editorial';
+import { trackEditorial } from '../lib/track-guides';
+import type { Track, Model } from '../lib/catalog';
+
+export function getStaticPaths() {
+  return [
+    ...Object.entries(trackEditorial).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: id, model: 'seedance', kind: 'Creator track' } })),
+    ...Object.entries(modelEditorial).map(([id, editorial]) => ({ params: { landing: id }, props: { editorial, track: 'cinematic', model: id, kind: 'Model format' } })),
+  ];
+}
+const { editorial, track, model, kind } = Astro.props as { editorial: Editorial; track: Track; model: Model; kind: string };
+const { title, description, sections, faq = [] } = editorial;
+---
+<Site title={`${title} · VideoPromptMaker`} {description} schema={[faqSchema(faq)]}>
+  <Hero {title} {description} label={kind} />
+  <Studio {track} {model} />
+  <article class="shell editorial">
+    <div class="reading section-rule">
+      {sections.map(([heading, ...paragraphs]) => <section><h2>{heading}</h2>{paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}
+    </div>
+    <Faq items={faq} />
+  </article>
+</Site>

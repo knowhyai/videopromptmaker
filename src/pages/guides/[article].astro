@@ -1,0 +1,26 @@
+---
+import Site from '../../layouts/Site.astro';
+import DocumentHead from '../../components/DocumentHead.astro';
+import { guides } from '../../lib/guides';
+import type { Editorial } from '../../lib/editorial';
+import { releaseDate } from '../../lib/routes';
+export function getStaticPaths() {
+  return Object.entries(guides).map(([slug, guide]) => ({ params: { article: slug }, props: { guide } }));
+}
+const { title, description, sections } = Astro.props.guide as Editorial;
+const page = new URL(Astro.url.pathname, Astro.site).href;
+const schema = [{
+  '@type': 'Article', headline: title, description, mainEntityOfPage: page, datePublished: releaseDate, dateModified: releaseDate,
+  author: { '@type': 'Organization', name: 'VideoPromptMaker', url: 'https://videopromptmaker.com/about/' },
+  image: 'https://videopromptmaker.com/og-cover.png',
+}];
+---
+<Site title={`${title} · VideoPromptMaker`} {description} {schema}>
+  <DocumentHead {title} {description} label="Field guide" />
+  <article class="shell editorial">
+    <div class="reading">
+      {sections.map(([heading, ...paragraphs]) => <section><h2>{heading}</h2>{paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}
+      <p><a href="/guides/">All guides</a> · <a href="/#studio">Open the studio</a></p>
+    </div>
+  </article>
+</Site>

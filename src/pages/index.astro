@@ -1,0 +1,39 @@
+---
+import Site from '../layouts/Site.astro';
+import Hero from '../components/Hero.astro';
+import Studio from '../components/Studio.astro';
+import Faq from '../components/Faq.astro';
+import { tracks, trackIds, models, modelIds } from '../lib/catalog';
+import { faqSchema, homeFaq } from '../lib/editorial';
+const title = 'VideoPromptMaker — AI Video Storyboard & Prompt Studio';
+const description = 'Turn one idea into a shot-by-shot storyboard with model-ready video prompts, visual anchors, and first-frame directions.';
+const schema = [
+  { '@type': 'SoftwareApplication', name: 'VideoPromptMaker', applicationCategory: 'MultimediaApplication', operatingSystem: 'Web', description, url: 'https://videopromptmaker.com/', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+  faqSchema(homeFaq),
+];
+---
+<Site {title} {description} {schema}>
+  <Hero title="One idea. Shot by shot." {description} cover />
+  <Studio />
+  <div class="shell editorial">
+    <section class="section-rule" id="tracks">
+      <h2>Creator tracks</h2>
+      <div class="text-grid">
+        {trackIds.filter(id => id !== 'cinematic').map(id => <a href={`/${id}/`}><h3>{tracks[id].label}</h3><p>{tracks[id].description}</p></a>)}
+        <a href="#studio"><h3>{tracks.cinematic.label}</h3><p>{tracks.cinematic.description}</p></a>
+      </div>
+    </section>
+    <section class="section-rule" id="models">
+      <h2>Model prompt formats</h2>
+      <div class="text-grid">
+        {modelIds.map(id => ['sora', 'wan'].includes(id) ? <div><h3>{models[id].name}</h3><p>{models[id].syntax}</p></div> : <a href={`/${id}/`}><h3>{models[id].name}</h3><p>{models[id].syntax}</p></a>)}
+      </div>
+    </section>
+    <section class="section-rule reading">
+      <h2>From first frame to final cut</h2>
+      <p>Pick a track to set the story rhythm. Compile to get a visual bible and separate video, first-frame image, and negative prompts per shot. Export Markdown for production notes or JSON for a pipeline.</p>
+      <p>Use the <a href="/mcp/">remote MCP tools</a> in your agent or run the <a href="/skill/">local Agent Skill</a> on your own machine.</p>
+    </section>
+    <Faq items={homeFaq} />
+  </div>
+</Site>

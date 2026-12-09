@@ -1,0 +1,47 @@
+---
+import Site from '../layouts/Site.astro';
+import DocumentHead from '../components/DocumentHead.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+const title = 'Local VideoPromptMaker Agent Skill';
+const description = 'Use the same storyboard compiler in your agent or terminal. It runs locally and exports Markdown or JSON.';
+---
+<Site title={`${title} · VideoPromptMaker`} {description}>
+  <DocumentHead {title} {description} label="Agent Skill" />
+  <div class="shell editorial doc-grid">
+    <section>
+      <h2>Install and run locally</h2>
+      <p>The install command discovers the skill in the public repository. Once installed, the bundled CLI needs Node.js 18 or later and works offline.</p>
+      <CodeBlock id="install-skill" title="Install the skill" code="npx skills add knowhyai/videopromptmaker" />
+      <CodeBlock id="compile-skill" title="Compile Markdown" code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+  --track anime-drama --model seedance \\
+  --idea "A courier finds a letter from tomorrow." \\
+  --shots 3 --format md > STORYBOARD.md`} />
+      <CodeBlock id="lint-skill" title="Lint a prompt" code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+  --lint "A locked overhead camera observes a brass key in warm sidelight."`} />
+      <p>Run these examples from the repository root. From the installed skill folder, use <code>node scripts/vpm-cli.mjs</code>. Run <code>--help</code> for supported track, model, style, and language options.</p>
+    </section>
+    <section>
+      <h2>The STORYBOARD.md contract</h2>
+      <p>Version 1 starts with <code># STORYBOARD</code>, format metadata, the premise, and a reusable Character &amp; visual bible. Each numbered shot has a start and end time, framing, observable action, sound or dialogue cue, and three copyable prompt blocks.</p>
+      <CodeBlock id="storyboard-example" title="Example shot structure" code={`## Shot 01 · 00:00–00:05 · Hook
+Detail Close-Up · 85mm · measured dolly in · 9:16
+
+### Action
+The courier freezes at the sight of her handwriting.
+
+### Narration / dialogue cue
+Hold one silent reaction before dialogue.
+
+### Video model prompt
+[Subject Anchor] A1 · short black fringe and blue courier jacket.
+[Motion + Camera] Dolly in as her hand stops.
+
+### First-frame image prompt
+Still opening frame of a cream envelope and brass satchel clasp.
+
+### Negative guard
+Avoid eye-color swaps and outfit swaps.`} />
+      <p>For pipelines use <code>--format json</code>. The root exposes <code>version</code>, <code>direction</code>, <code>total</code> in seconds, <code>anchor</code>, and <code>shots</code>. A shot contains its time range, framing and prompt text.</p>
+    </section>
+  </div>
+</Site>

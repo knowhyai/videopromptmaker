@@ -1,0 +1,34 @@
+{
+  "name": "videopromptmaker",
+  "version": "1.0.0",
+  "description": "Visual AI video prompt & storyboard builder for 6 creator tracks (Anime Drama, Faceless Video, Shorts Script, Stick Figure, Kids Animation, and Multi-Model compilers for Seedance, Kling, Veo, Sora & Wan), plus multi-track remote read-only MCP and local Agent Skill.",
+  "scripts": {
+    "test": "vitest run",
+    "build": "node scripts/pack-skill.mjs && astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test:browser": "playwright test --workers=1",
+    "check": "astro check",
+    "test:worker": "wrangler pages functions build --outdir .wrangler-check"
+  },
+  "type": "module",
+  "dependencies": {
+    "astro": "^5.18.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  },
+  "private": true,
+  "overrides": {
+    "@astrojs/language-server": "2.15.4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
