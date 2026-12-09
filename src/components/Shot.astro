@@ -1,24 +1,34 @@
 ---
 import Icon from './Icon.astro';
 import Frame from './Frame.astro';
-import type { Shot } from '../lib/compiler';
-const { shot } = Astro.props as { shot?: Shot };
+import { shotPreview } from '../lib/filmstrip';
+import type { Shot, Storyboard } from '../lib/compiler';
+interface Props { board: Storyboard; shot?: Shot }
+const { shot, board } = Astro.props;
+const preview = shot ? shotPreview(shot, board) : null;
 ---
 <article class="shot">
   <div class="shot-top">
-    <div class="viewfinder"><Frame frame={shot?.frame} /></div>
-    <div class="shot-meta">
-      <div class="timecode" data-field="time">{shot && `${shot.time} · SHOT ${shot.id}`}</div>
-      <h3 data-field="title">{shot?.title}</h3>
-      <p class="lens" data-field="framing">{shot?.framing}</p>
-    </div>
-    <button type="button" data-shot-copy={shot?.id ?? ''} class="shot-copy" aria-label={shot ? `Copy shot ${shot.id}` : 'Copy shot'}><Icon name="copy" /><span>Copy shot</span></button>
+    <Frame art={preview?.art} frame={shot?.frame} ratio={board.direction.ratio} id={shot?.id} />
+    <span class="timecode" data-field="time">{shot && `${shot.time} · SHOT ${shot.id}`}</span>
+    <span class="lens" data-lens>{preview?.lens}</span>
   </div>
   <div class="shot-body">
-    <p class="shot-action" data-field="action">{shot?.action}</p>
-    <p class="shot-audio"><strong>Narration / sound</strong> <span data-field="audio">{shot?.audio}</span></p>
-    <details open><summary>Video model prompt</summary><pre data-field="video">{shot?.video}</pre></details>
-    <details><summary>First-frame image prompt</summary><pre data-field="firstFrame">{shot?.firstFrame}</pre></details>
-    <details><summary>Negative guard</summary><pre data-field="guard">{shot?.guard}</pre></details>
+    <h3 data-field="title">{shot?.title}</h3>
+    <p class="shot-caption" data-caption>{preview?.caption}</p>
+    <div class="shot-actions">
+      <button type="button" data-shot-copy={shot?.id ?? ''} class="shot-copy" aria-label={shot ? `Copy prompt for shot ${shot.id}` : 'Copy prompt'}><Icon name="copy" /><span>Copy prompt</span></button>
+    </div>
+    <details class="shot-inspect">
+      <summary aria-label="Inspect prompt, first frame and negative prompt" title="Inspect prompt · First frame · Negative">Inspect prompt</summary>
+      <dl>
+        <dt>Video model prompt</dt><dd><pre data-field="video">{shot?.video}</pre></dd>
+        <dt>First-frame image prompt</dt><dd><pre data-field="firstFrame">{shot?.firstFrame}</pre></dd>
+        <dt>Negative guard</dt><dd><pre data-field="guard">{shot?.guard}</pre></dd>
+        <dt>Action</dt><dd><p data-field="action">{shot?.action}</p></dd>
+        <dt>Framing</dt><dd><p data-field="framing">{shot?.framing}</p></dd>
+        <dt>Narration / sound</dt><dd><p data-field="audio">{shot?.audio}</p></dd>
+      </dl>
+    </details>
   </div>
 </article>

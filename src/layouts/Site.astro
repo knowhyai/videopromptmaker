@@ -30,7 +30,6 @@ const absoluteCover = new URL('/og-cover.png', Astro.site);
     <meta name="twitter:card" content="summary_large_image" />
     <style is:inline>
       :focus-visible { outline: 2px solid var(--text-primary, #FFFFFF); outline-offset: 3px; }
-      .anchor button:focus-visible { outline-color: var(--ink, #111111); }
     </style>
     {schema.map(item => <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...item }).replace(/</g, '\\u003c')} ></script>)}
   </head>

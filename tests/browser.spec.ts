@@ -9,10 +9,11 @@ const viewports = [
 ];
 const routes = [
   ['/', 'home'], ['/anime-drama/', 'anime-drama'], ['/faceless/', 'faceless'],
-  ['/seedance/', 'seedance'], ['/mcp/', 'mcp'], ['/skill/', 'skill'], ['/guides/', 'guides'],
+  ['/seedance/', 'seedance'], ['/stick-figure/', 'stick-figure'],
+  ['/mcp/', 'mcp'], ['/skill/', 'skill'], ['/guides/', 'guides'],
 ] as const;
-const studioRoutes = new Set(['/', '/anime-drama/', '/faceless/', '/seedance/']);
-const shotScreenshots = new Set(['home-desktop', 'home-mobile', 'anime-drama-desktop', 'mcp-desktop', 'skill-desktop']);
+const studioRoutes = new Set(['/', '/anime-drama/', '/faceless/', '/seedance/', '/stick-figure/']);
+const shotScreenshots = new Set(['home-desktop', 'home-mobile', 'anime-drama-desktop', 'stick-figure-desktop', 'mcp-desktop', 'skill-desktop']);
 
 for (const { id, width, height } of viewports) {
   for (const [route, name] of routes) {
@@ -42,7 +43,20 @@ for (const { id, width, height } of viewports) {
       expect(metrics.brokenImages).toEqual([]);
       if (studioRoutes.has(route)) {
         await expect(page.locator('.shots .shot')).toHaveCount(3);
-        await expect(page.locator('.anchor-text')).not.toBeEmpty();
+        await expect(page.locator('.anchor-chips li')).toHaveCount(4);
+        await expect(page.locator('.shots details[open]')).toHaveCount(0);
+        await expect(page.locator('.shots [data-field="video"]').first()).toBeHidden();
+        const art = await page.locator('.shot-art').evaluateAll(images => images.map(image => image.getAttribute('src')));
+        expect(new Set(art).size).toBe(3);
+        const captions = await page.locator('.shot-caption').allTextContents();
+        expect(captions.every(caption => caption.trim().split(/\s+/u).length <= 12)).toBe(true);
+        if (id === 'desktop') {
+          const frameRows = await page.locator('.shot-top').evaluateAll(frames => frames.map(frame => frame.getBoundingClientRect().top));
+          expect(new Set(frameRows).size).toBe(1);
+          const hero = await page.locator('.hero').boundingBox();
+          expect(hero!.height).toBeGreaterThanOrEqual(120);
+          expect(hero!.height).toBeLessThanOrEqual(140);
+        }
       }
       expect(await page.evaluate(() => Reflect.get(window, 'vpmLayout').shift)).toBe(0);
       if (route === '/anime-drama/') await expect(page.getByRole('button', { name: 'Anime Drama' })).toHaveAttribute('aria-pressed', 'true');
@@ -51,6 +65,7 @@ for (const { id, width, height } of viewports) {
         await expect(page.locator('.timecode').first()).toHaveText('00:00–00:03 · SHOT 01');
       }
       if (route === '/seedance/') await expect(page.getByRole('button', { name: 'Seedance', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      if (route === '/stick-figure/') await expect(page.locator('[data-hero-art]')).toHaveAttribute('src', '/scenes/stick-figure-1.svg');
       const key = `${name}-${id}`;
       if (screenshotDir && shotScreenshots.has(key)) {
         mkdirSync(screenshotDir, { recursive: true });
@@ -66,21 +81,31 @@ test('studio controls, copy actions, and exports use the same storyboard', async
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await page.getByRole('button', { name: 'Faceless', exact: true }).click();
+  await expect(page.locator('[data-hero-art]')).toHaveAttribute('src', '/scenes/faceless-1.svg');
   await page.getByRole('button', { name: 'Veo 3', exact: true }).click();
   await page.getByRole('button', { name: 'Ice test', exact: true }).click();
   await expect(page.locator('#idea')).toHaveValue(/melting ice/);
+  await expect(page.locator('.shot-art').first()).toHaveAttribute('src', '/scenes/faceless-3.svg');
+  await expect(page.locator('.anchor-chips li').first()).toHaveText('Ice cubes');
   await expect(page.locator('.shots [data-field="video"]').first()).toContainText('[Audio / SFX / Dialogue]');
   await page.locator('#idea').fill('一枚铜钥匙落在蓝色书旁。');
+  await page.locator('.shot-settings summary').click();
   await page.getByLabel('Prompt language').selectOption('both');
   await page.getByLabel('Duration').selectOption('5');
   await page.getByRole('button', { name: 'Compile storyboard' }).click();
   await expect(page.locator('.shots .shot')).toHaveCount(5);
-  await expect(page.locator('.anchor-text')).toContainText('一枚铜钥匙');
   await expect(page.locator('.shots [data-field="video"]').first()).toContainText('[音频 / 音效 / 对白]');
-  await page.getByRole('button', { name: 'Copy shot 01' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Shot 01 copied.' })).toBeVisible();
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
-  expect(await clipboard()).toContain('### First-frame image prompt');
+  await page.getByRole('button', { name: 'Copy anchor' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Visual anchor copied.' })).toBeVisible();
+  expect(await clipboard()).toContain('一枚铜钥匙');
+  const firstShot = page.locator('.shots .shot').first();
+  await page.getByRole('button', { name: 'Copy prompt for shot 01' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Shot 01 prompt copied.' })).toBeVisible();
+  expect(await clipboard()).toBe(await firstShot.locator('[data-field="video"]').textContent());
+  await firstShot.locator('summary').click();
+  for (const field of ['video', 'firstFrame', 'guard']) await expect(firstShot.locator(`[data-field="${field}"]`)).toBeVisible();
+  await page.locator('.export summary').click();
   await page.getByRole('button', { name: 'Copy MCP call' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'MCP call copied.' })).toBeVisible();
   const call = JSON.parse(await clipboard());
@@ -120,9 +145,10 @@ test('mobile studio fits at 320px and preserves a custom idea across track chang
   await page.getByRole('button', { name: 'Compile storyboard' }).click();
   await expect(idea).toHaveValue('A stick figure folds a map and walks off the page.');
   await expect(page.locator('.shots [data-field="video"]').first()).toContainText('[Action & Physics]');
-  const overflow = await page.evaluate(() => Array.from(document.querySelectorAll('body *')).filter(el => el.getBoundingClientRect().right > innerWidth).map(el => el.outerHTML.slice(0, 100)));
-  expect(overflow).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const lastChip = page.locator('.anchor-chips li').last();
+  await lastChip.scrollIntoViewIfNeeded();
+  await expect(lastChip).toBeInViewport();
 });
 
 test('MCP playground calls the real local Pages Function and handles input errors', async ({ page }) => {

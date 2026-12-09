@@ -1,7 +1,7 @@
-"""Render the original Last Train film still, social cover, and favicon using Pillow."""
+"""Render the original Last Train raster illustration and favicon using Pillow."""
 from pathlib import Path
 from random import Random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 PUBLIC.mkdir(exist_ok=True)
@@ -64,24 +64,6 @@ for _ in range(2100):
     length = rng.randrange(2, 9)
     grain.line((x, y, x-2, y+length), fill=tuple(min(255, channel + value) for channel in (r, g, b)), width=1)
 scene.save(PUBLIC / "last-train.webp", quality=87)
-cover = scene.copy()
-for x in range(w):
-    opacity = max(.1, .89 - x / 1000)
-    strip = cover.crop((x, 0, x+1, h))
-    strip = Image.blend(strip, Image.new("RGB", (1, h), (9, 9, 10)), opacity)
-    cover.paste(strip, (x, 0))
-art = ImageDraw.Draw(cover)
-def font(size):
-    return ImageFont.truetype("Arial.ttf", size) if Path("Arial.ttf").exists() else ImageFont.load_default(size=size)
-
-art.rectangle((70, 64, 1130, 566), outline=(131, 132, 128), width=1)
-art.ellipse((100, 103, 112, 115), fill=(217, 56, 30))
-art.text((126, 96), "VIDEOPROMPTMAKER  /  DIRECTOR STUDIO", font=font(21), fill=(233, 231, 227))
-art.text((100, 186), "One idea.", font=font(91), fill=(252, 251, 246))
-art.text((100, 286), "Shot by shot.", font=font(91), fill=(252, 251, 246))
-art.text((104, 456), "Storyboard, video prompts, and first frames", font=font(25), fill=(236, 232, 224))
-art.text((104, 505), "videopromptmaker.com", font=font(20), fill=(201, 197, 188))
-cover.save(PUBLIC / "og-cover.png", optimize=True)
 favicon = Image.new("RGB", (64, 64), (12, 12, 12))
 mark = ImageDraw.Draw(favicon)
 mark.rounded_rectangle((8, 8, 55, 55), radius=8, fill=(217, 56, 30))

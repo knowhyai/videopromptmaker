@@ -1,12 +1,14 @@
 ---
-const { frame = 'wide' } = Astro.props;
+import type { Shot } from '../lib/compiler';
+interface Props { art?: string; frame?: Shot['frame']; ratio: string; id?: string }
+const { frame = 'wide', art = '/scenes/cinematic-1.svg', ratio, id = '01' } = Astro.props;
 ---
-<svg data-diagram={frame} width="176" height="104" viewBox="0 0 176 104" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
-  <path class="frame-guide" d="M15 28V15h13m120 0h13v13M15 76v13h13m120 0h13V76M64 16v72m48-72v72M16 40h144M16 64h144" />
-  <g data-frame="wide"><path d="M16 72l34-36 25 23 17-16 41 29M16 76h144M72 76l16-12 11 12" /><circle cx="119" cy="32" r="8" /></g>
-  <g data-frame="two"><circle cx="62" cy="40" r="11" /><circle cx="111" cy="40" r="11" /><path d="M44 76V69q18-26 36 0v7m13 0v-7q18-26 36 0v7" /></g>
-  <g data-frame="close"><path d="M45 54q43-44 86 0-43 35-86 0zm3-19q40-26 80 0" /><circle cx="88" cy="52" r="14" /><circle cx="88" cy="52" r="5" /></g>
-  <g data-frame="shoulder"><path d="M16 82q19-40 44-33l16 9 17 29M72 88q14-33 25-34 22-7 34 24" /><circle cx="51" cy="35" r="18" /><circle cx="107" cy="41" r="13" /></g>
-  <g data-frame="low"><path d="M43 89l38-56h14l38 56M33 87l43-36m67 36-43-36m-46 38 34-34 34 34" /><circle cx="88" cy="25" r="9" /></g>
-  <g data-frame="overhead"><rect x="54" y="28" width="66" height="47" rx="4" /><path d="m67 60 17-16 29 16zm-35-26h13m-13 14h13m85-4h13m-13 14h13" /></g>
-</svg>
+<div class="viewfinder" data-diagram={frame} data-ratio={ratio} data-shot-number={id} aria-hidden="true">
+  <div class="art-window">
+    <img class="shot-art" src={art} width="640" height="360" alt="" />
+    <svg class="frame-guide" width="320" height="180" viewBox="0 0 320 180" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M13 26V13h18m258 0h18v13M13 154v13h18m258 0h18v-13" stroke="#101216" stroke-width="3" />
+      <path d="M13 26V13h18m258 0h18v13M13 154v13h18m258 0h18v-13M155 90h10m-5-5v10" stroke="#FFF" />
+    </svg>
+  </div>
+</div>

@@ -46,7 +46,7 @@ function htmlParts(html) {
   ];
 }
 
-for (const name of ['index.html', 'anime-drama/index.html', 'faceless/index.html', 'seedance/index.html', 'mcp/index.html', 'skill/index.html', 'guides/index.html']) {
+for (const name of ['index.html', 'anime-drama/index.html', 'faceless/index.html', 'seedance/index.html', 'stick-figure/index.html', 'mcp/index.html', 'skill/index.html', 'guides/index.html']) {
   const html = await readFile(join('dist', name), 'utf8');
   for (const [index, part] of htmlParts(html).entries()) {
     if ([...part].length > limit) throw new Error(`${name} part ${index + 1} exceeds the audit size limit`);
@@ -62,13 +62,13 @@ const token = name => source.match(new RegExp(`--${name}:\\s*(#[\\dA-Fa-f]+)`))?
 for (const [foreground, background] of [
   ['text-primary', 'bg-canvas'], ['text-body', 'bg-surface'], ['text-muted', 'bg-surface'],
   ['text-muted', 'bg-raised'], ['ink', 'paper'], ['ink-muted', 'paper'],
-  ['text-primary', 'signal'], ['text-primary', 'signal-hover'],
+  ['text-primary', 'signal-fill'], ['text-primary', 'signal-hover'],
 ]) {
   const result = await invoke('check_color_contrast', { foreground: token(foreground), background: token(background), largeText: false });
   const label = `${foreground} / ${background}`;
   report.contrast[label] = result;
-  console.log(`${label}: ${result.ratio?.toFixed(2)}:1, AA ${result.passes?.aaNormal ? 'pass' : 'fail'}`);
+  console.log(`${label}: ${result.ratio?.toFixed(2)}:1, AA ${result.passes?.aaNormal ? 'pass' : 'fail'}, AAA ${result.passes?.aaaNormal ? 'pass' : 'fail'}`);
 }
 if (process.env.VPM_AUDIT_REPORT) await writeFile(process.env.VPM_AUDIT_REPORT, JSON.stringify(report, null, 2) + '\n');
 const audits = [...Object.values(report.html), ...Object.values(report.css)];
-if (!audits.every(entry => entry.score === 100 && entry.findings?.length === 0) || !Object.values(report.contrast).every(entry => entry.passes?.aaNormal)) process.exitCode = 1;
+if (!audits.every(entry => entry.score === 100 && entry.findings?.length === 0) || !Object.values(report.contrast).every(entry => entry.passes?.aaNormal && entry.passes?.aaaNormal)) process.exitCode = 1;

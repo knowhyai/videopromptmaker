@@ -29,4 +29,4 @@ node skills/videopromptmaker/scripts/vpm-cli.mjs --track anime-drama --model see
 
 The installed CLI runs on Node.js 18 or later without npm dependencies or network calls. Editing the compiler requires `node scripts/pack-skill.mjs` to refresh the committed skill executable. The production build performs this step automatically.
 
-`scripts/make-cover.py` regenerates the original film illustration, 1200×630 share image, and favicon using Python and Pillow.
+`node scripts/make-scenes.mjs` regenerates the studio’s SVG artwork. Add `--cover` to render the 1200×630 share image with Playwright Chromium.
