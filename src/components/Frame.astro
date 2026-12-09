@@ -1,0 +1,14 @@
+---
+import type { Shot } from '../lib/compiler';
+interface Props { art?: string; frame?: Shot['frame']; ratio: string; id?: string }
+const { frame = 'wide', art = '/scenes/cinematic-1.svg', ratio, id = '01' } = Astro.props;
+---
+<div class="viewfinder" data-diagram={frame} data-ratio={ratio} data-shot-number={id} aria-hidden="true">
+  <div class="art-window">
+    <img class="shot-art" src={art} width="640" height="360" alt="" />
+    <svg class="frame-guide" width="320" height="180" viewBox="0 0 320 180" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M13 26V13h18m258 0h18v13M13 154v13h18m258 0h18v-13" stroke="#101216" stroke-width="3" />
+      <path d="M13 26V13h18m258 0h18v13M13 154v13h18m258 0h18v-13M155 90h10m-5-5v10" stroke="#FFF" />
+    </svg>
+  </div>
+</div>

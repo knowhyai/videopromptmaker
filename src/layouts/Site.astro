@@ -1,0 +1,71 @@
+---
+import Icon from '../components/Icon.astro';
+import '../styles/site.css';
+interface Props { title: string; description: string; schema?: Record<string, unknown>[] }
+const { title, description, schema = [] } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  ['Studio', '/'], ['Tracks', '/#tracks'], ['Models', '/#models'], ['MCP', '/mcp/'], ['Skill', '/skill/'], ['Guides', '/guides/'],
+];
+const absoluteCover = new URL('/og-cover.png', Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0C0C0C" />
+    <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta property="og:site_name" content="VideoPromptMaker" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={schema.some(item => item['@type'] === 'Article') ? 'article' : 'website'} />
+    <meta property="og:image" content={absoluteCover} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style is:inline>
+      :focus-visible { outline: 2px solid var(--text-primary, #FFFFFF); outline-offset: 3px; }
+    </style>
+    {schema.map(item => <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', ...item }).replace(/</g, '\\u003c')} ></script>)}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+      <div class="shell header-inner">
+        <a href="/" class="brand"><span class="brand-mark"><Icon name="cinema" /></span><span class="brand-name">VideoPromptMaker</span></a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"><Icon name="menu" /> Menu</button>
+        <nav id="site-nav" aria-label="Main navigation">
+          {nav.map(([label, url]) => <a href={url} aria-current={Astro.url.pathname === url ? 'page' : undefined}>{label}</a>)}
+        </nav>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="shell footer">
+      <a href="/" class="brand"><span class="brand-mark"><Icon name="cinema" /></span>VideoPromptMaker</a>
+      <nav aria-label="Company"><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:support@videopromptmaker.com">Contact</a></nav>
+    </footer>
+    <div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <script>
+      import { copyText } from '../lib/browser-ui';
+      const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
+      const nav = document.querySelector('#site-nav')!;
+      const close = () => menu.setAttribute('aria-expanded', 'false');
+      menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true')));
+      nav.addEventListener('click', close);
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { close(); menu.focus(); }
+      });
+      document.querySelectorAll<HTMLButtonElement>('button[data-copy-target]').forEach(button => {
+        button.addEventListener('click', () => {
+          const source = document.getElementById(button.dataset.copyTarget ?? '');
+          if (source?.textContent) void copyText(source.textContent, 'Copied to clipboard.');
+        });
+      });
+    </script>
+  </body>
+</html>

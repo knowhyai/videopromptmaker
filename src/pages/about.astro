@@ -1,0 +1,17 @@
+---
+import Site from '../layouts/Site.astro';
+import DocumentHead from '../components/DocumentHead.astro';
+const title = 'About VideoPromptMaker';
+const description = 'An independent text-only director studio for planning AI video shots and prompts.';
+---
+<Site {title} {description}>
+  <DocumentHead {title} {description} />
+  <article class="shell editorial"><div class="reading">
+    <h2>What the studio does</h2>
+    <p>VideoPromptMaker turns an idea into an editable storyboard, a visual continuity anchor, timed camera directions, and prompts to paste into a separate video or image generator. It serves first-time creators and people building agent workflows.</p>
+    <h2>Where the work happens</h2>
+    <p>The studio and downloadable Agent Skill compile text locally. The optional remote MCP endpoint processes tool requests on the server. The project provides planning tools and does not host video generation or save your ideas to an account.</p>
+    <h2>Get in touch</h2>
+    <p>Send questions, corrections, or accessibility feedback to <a href="mailto:support@videopromptmaker.com">support@videopromptmaker.com</a>.</p>
+  </div></article>
+</Site>

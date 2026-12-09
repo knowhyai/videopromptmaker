@@ -1,0 +1,101 @@
+---
+import Site from '../layouts/Site.astro';
+import DocumentHead from '../components/DocumentHead.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Icon from '../components/Icon.astro';
+import { trackTools } from '../lib/compiler';
+import { modelIds, trackIds, tracks } from '../lib/catalog';
+
+const title = 'VideoPromptMaker MCP';
+const description = 'Connect your editor or test an MCP tool.';
+const endpoint = 'https://videopromptmaker.com/api/mcp';
+const config = (key: 'url' | 'serverUrl') => JSON.stringify({ mcpServers: { videopromptmaker: { [key]: endpoint } } }, null, 2);
+const clients = [
+  ['claude', 'Claude Code', `claude mcp add --transport http videopromptmaker ${endpoint}`],
+  ['codex', 'Codex', `codex mcp add videopromptmaker --url ${endpoint}`],
+  ['cursor', 'Cursor', config('url')],
+  ['windsurf', 'Windsurf', config('serverUrl')],
+];
+const toolNames = ['list_video_tracks', ...Object.values(trackTools), 'lint_video_prompt'];
+---
+<Site title={`${title} · Developer reference`} {description}>
+  <DocumentHead {title} {description} compact />
+  <div class="shell editorial doc-grid">
+    <section aria-labelledby="connect-heading">
+      <h2 id="connect-heading">Connect your client</h2>
+      {clients.map(([id, name, code]) => <CodeBlock {id} title={name} {code} />)}
+      <p>Use Streamable HTTP. The POST endpoint negotiates MCP 2025-03-26 and 2024-11-05.</p>
+    </section>
+    <section aria-labelledby="tester-heading">
+      <h2 id="tester-heading">Tool playground</h2>
+      <form id="playground" class="playground">
+        <div><label for="tool">Tool</label><select id="tool">{toolNames.map(name => <option>{name}</option>)}</select></div>
+        <div><label for="arguments">Tool arguments (JSON)</label><textarea id="arguments" rows="4" spellcheck="false">&#123;&#125;</textarea></div>
+        <button class="compile" type="submit">Run tool <Icon name="arrow" /></button>
+        <p id="tool-status" role="status"></p>
+        <pre id="response" aria-label="Tool response" tabindex="0" hidden></pre>
+      </form>
+      <div class="editorial section-rule">
+        <h2>Resources and prompts</h2>
+        <p>Read a track at <code>vpm://tracks/&lbrace;track&rbrace;</code> or a model at <code>vpm://models/&lbrace;model&rbrace;</code>.</p>
+        <p>Tracks · {trackIds.join(', ')}</p>
+        <p>Models · {modelIds.join(', ')}</p>
+        <p>Slash prompts · <code>direct_anime_episode</code>, <code>create_faceless_short</code>, <code>direct_kids_story</code>. Each accepts one <code>idea</code> argument.</p>
+      </div>
+    </section>
+  </div>
+  <section class="shell editorial section-rule">
+    <h2>Tool reference</h2>
+    <div class="text-grid">
+      <div><h3><code>list_video_tracks</code></h3><p>Returns the track IDs, available styles, and corresponding tools.</p></div>
+      {trackIds.filter(id => id !== 'cinematic').map(id => <div><h3><code>{trackTools[id]}</code></h3><p>{tracks[id].description} Pass an <code>idea</code> and optionally a model or direction settings.</p></div>)}
+      <div><h3><code>adapt_prompt_for_model</code></h3><p>Pass an <code>idea</code> and <code>model</code>. Optional settings include track, shot count, ratio, style index, energy, and language.</p></div>
+      <div><h3><code>lint_video_prompt</code></h3><p>Pass a <code>prompt</code> to check framing, light, length, and conflicting camera instructions.</p></div>
+    </div>
+  </section>
+</Site>
+<script>
+  import { tracks, trackIds } from '../lib/catalog';
+  import { trackTools } from '../lib/compiler';
+  const form = document.querySelector<HTMLFormElement>('#playground')!;
+  const tool = document.querySelector<HTMLSelectElement>('#tool')!;
+  const args = document.querySelector<HTMLTextAreaElement>('#arguments')!;
+  const status = document.querySelector<HTMLElement>('#tool-status')!;
+  const response = document.querySelector<HTMLElement>('#response')!;
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  let id = 0;
+
+  tool.addEventListener('change', () => {
+    const track = trackIds.find(key => trackTools[key] === tool.value);
+    const sample = track ? { idea: tracks[track].starters[0].idea.en, model: track === 'cinematic' ? 'veo' : 'seedance', shots: 3 } :
+      tool.value === 'lint_video_prompt' ? { prompt: 'A locked overhead camera frames a brass key falling across a book in warm window light.' } : {};
+    args.value = JSON.stringify(sample, null, 2);
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    response.hidden = false;
+    status.textContent = 'Calling the MCP endpoint…';
+    response.textContent = 'Waiting for response…';
+    try {
+      const params = JSON.parse(args.value) as unknown;
+      if (!params || typeof params !== 'object' || Array.isArray(params)) throw new Error('Tool arguments must be a JSON object.');
+      const result = await fetch('/api/mcp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: tool.value, arguments: params } }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!result.headers.get('content-type')?.includes('application/json')) throw new Error(`The MCP endpoint returned HTTP ${result.status} without JSON.`);
+      const payload = await result.json();
+      status.textContent = payload.error || payload.result?.isError || !result.ok ? 'The tool returned an error.' : 'Tool call completed.';
+      response.textContent = payload.result?.content?.[0]?.text ?? JSON.stringify(payload, null, 2);
+    } catch (error) {
+      status.textContent = 'Tool call failed.';
+      response.textContent = error instanceof Error ? error.message : 'MCP request failed.';
+    } finally {
+      submit.disabled = false;
+    }
+  });
+</script>

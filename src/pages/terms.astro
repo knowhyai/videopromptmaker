@@ -1,0 +1,18 @@
+---
+import Site from '../layouts/Site.astro';
+import DocumentHead from '../components/DocumentHead.astro';
+import { releaseDate } from '../lib/routes';
+const title = 'Terms of use';
+const description = 'Terms for using the VideoPromptMaker studio, textual exports, local skill, and remote MCP tools.';
+---
+<Site title={`${title} · VideoPromptMaker`} {description}>
+  <DocumentHead {title} {description} label={`Updated ${releaseDate}`} />
+  <article class="shell editorial"><div class="reading">
+    <h2>Using the studio</h2>
+    <p>VideoPromptMaker provides text-based planning and prompting. Review every output before using it. Model formats are editable directions and clip behavior depends on the service and settings you select.</p>
+    <h2>Your material and third-party models</h2>
+    <p>Only enter material you have the right to use and share where applicable. Third-party generation services set their own rules. You are responsible for reviewing outputs and for how and where you publish them.</p>
+    <h2>Availability and contact</h2>
+    <p>The tools are provided as available. We may change formats or service availability. Contact <a href="mailto:support@videopromptmaker.com">support@videopromptmaker.com</a> with questions.</p>
+  </div></article>
+</Site>

@@ -1,0 +1,16 @@
+---
+import Site from '../../layouts/Site.astro';
+import DocumentHead from '../../components/DocumentHead.astro';
+import { guides } from '../../lib/guides';
+const title = 'Video prompting guides';
+const description = 'Practical camera, continuity, model-format, and short-video workflows with examples you can take into the studio.';
+---
+<Site title={`${title} · VideoPromptMaker`} {description}>
+  <DocumentHead {title} {description} />
+  <section class="shell editorial">
+    <h2>Browse guides</h2>
+    <div class="text-grid">
+      {Object.entries(guides).map(([slug, guide]) => <a href={`/guides/${slug}/`}><h3>{guide.title}</h3><p>{guide.description}</p></a>)}
+    </div>
+  </section>
+</Site>

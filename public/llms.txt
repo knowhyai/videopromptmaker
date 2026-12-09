@@ -1,0 +1,43 @@
+# VideoPromptMaker
+
+> Compile one story idea into a timed storyboard, visual continuity anchor, model-specific video prompts, first-frame image prompts, and negative guards.
+
+## Studio and creator tracks
+
+- [Studio and Multi-Model Cinematic](https://videopromptmaker.com/): All six tracks; cinematic framing, focal length, lighting, and controlled camera moves.
+- [Anime & Comic Drama](https://videopromptmaker.com/anime-drama/): Character continuity, panel framing, and dialogue.
+- [Faceless Viral Video](https://videopromptmaker.com/faceless/): Three-second hooks and voiceover-led B-roll.
+- [Shorts & Reels Script](https://videopromptmaker.com/shorts-script/): Hook, value, payoff, and CTA.
+- [Stick Figure Animation](https://videopromptmaker.com/stick-figure/): Pose-based animation and stroke continuity.
+- [Kids Story & Nursery](https://videopromptmaker.com/kids-animation/): Calm pacing and child-safe guards.
+
+## Model formats
+
+- [Seedance](https://videopromptmaker.com/seedance/): Timed clips, recurring subject anchor, and audio continuity.
+- [Kling](https://videopromptmaker.com/kling/): Subject, physics, camera, texture, and guards.
+- [Veo](https://videopromptmaker.com/veo/): Director prose and dedicated audio block.
+- Sora and Wan / Gen-4 formats are selectable in the Studio.
+
+## Agent tools
+
+- [Remote MCP reference and playground](https://videopromptmaker.com/mcp/)
+- [MCP HTTP endpoint](https://videopromptmaker.com/api/mcp): JSON-RPC POST. GET returns server info.
+- [Local Agent Skill](https://videopromptmaker.com/skill/): Install with `npx skills add knowhyai/videopromptmaker`. Node CLI exports STORYBOARD.md or JSON without uploading the premise.
+
+Tools: list_video_tracks, compile_anime_drama_storyboard, compile_faceless_video_plan, compile_shorts_script_shots, compile_stick_figure_animation, compile_kids_animation_storyboard, adapt_prompt_for_model, lint_video_prompt.
+Resources: vpm://tracks/{track} and vpm://models/{model}.
+Prompts: direct_anime_episode, create_faceless_short, direct_kids_story.
+
+## Guides
+
+- [Guides index](https://videopromptmaker.com/guides/)
+- [Camera movements cheat sheet](https://videopromptmaker.com/guides/camera-movements-cheat-sheet/)
+- [Character consistency in AI video](https://videopromptmaker.com/guides/character-consistency-ai-video/)
+- [Seedance vs. Kling vs. Veo prompts](https://videopromptmaker.com/guides/seedance-vs-kling-vs-veo-prompts/)
+- [The faceless three-second hook](https://videopromptmaker.com/guides/faceless-3-second-hook-formula/)
+
+## Optional
+
+- [About](https://videopromptmaker.com/about/)
+- [Privacy](https://videopromptmaker.com/privacy/)
+- [Terms](https://videopromptmaker.com/terms/)
