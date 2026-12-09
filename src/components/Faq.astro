@@ -1,8 +1,9 @@
 ---
 import type { Faq } from '../lib/editorial';
+const zh = Astro.url.pathname.startsWith('/zh/');
 const { items } = Astro.props as { items: Faq[] };
 ---
 <section class="reading section-rule editorial" aria-labelledby="faq-heading">
-  <h2 id="faq-heading">Frequently asked questions</h2>
+  <h2 id="faq-heading">{zh ? '常见问题' : 'Frequently asked questions'}</h2>
   {items.map(([question, answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}
 </section>

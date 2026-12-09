@@ -608,13 +608,26 @@ var editModes = {
 };
 var editModeIds = Object.keys(editModes);
 var disallowedEdit = /\b(?:deep[\s-]?fakes?|face[\s-]?(?:swap|replacement|swapping)|(?:swap|replace|transplant|clone)\b.{0,45}\b(?:faces?|identit(?:y|ies)|voices?)|(?:celebrity|public figure|real[\s-]person|lookalike|impersonat\w*)\b|(?:put|use|apply)\b.{0,65}\b(?:face|likeness)\b.{0,28}\b(?:on|onto|over)|(?:make|transform)\b.{0,38}\b(?:look|sound)\s+like|(?:copy|mimic|imitate)\b.{0,45}\b(?:likeness|appearance|voice))|换脸|换面|深度伪造|明星|冒充|克隆声音/isu;
-function compileSceneEdit(input) {
+var chineseEditDetails = {
+  "prop-product-swap": { directive: "\u5C06\u66FF\u6362\u9053\u5177\u5BF9\u51C6\u73B0\u6709\u63E1\u6301\u70B9\u6216\u652F\u6491\u9762\uFF0C\u5339\u914D\u6BD4\u4F8B\u3001\u8FD0\u52A8\u6A21\u7CCA\u3001\u906E\u6321\u3001\u63A5\u89E6\u9634\u5F71\u548C\u53CD\u5149\u3002", lock: "\u4FDD\u6301\u624B\u6307\u3001\u624B\u8155\u52A8\u4F5C\u3001\u63A5\u89E6\u70B9\u3001\u4E3B\u4F53\u9020\u578B\u3001\u673A\u4F4D\u8F68\u8FF9\u4E0E\u80CC\u666F\u3002", guard: "\u907F\u514D\u624B\u6307\u7A7F\u6A21\u3001\u5546\u54C1\u60AC\u6D6E\u3001\u5305\u88C5\u5F62\u72B6\u53D8\u5316\u548C\u6807\u5FD7\u95EA\u70C1\u3002" },
+  "outfit-restyle": { directive: "\u9010\u5E27\u5904\u7406\u670D\u88C5\u6216\u753B\u9762\u98CE\u683C\uFF0C\u8BA9\u5E03\u6599\u8DDF\u968F\u52A8\u4F5C\uFF0C\u5EF6\u7EED\u8936\u76B1\u3001\u5149\u5F71\u548C\u906E\u6321\u5173\u7CFB\u3002", lock: "\u4FDD\u6301\u539F\u4E3B\u4F53\u3001\u6BD4\u4F8B\u3001\u8868\u6F14\u8282\u594F\u3001\u89C6\u7EBF\u3001\u80A2\u4F53\u4E0E\u8FD0\u955C\u3002", guard: "\u907F\u514D\u8EAB\u4EFD\u66FF\u6362\u3001\u670D\u88C5\u95EA\u70C1\u3001\u7EB9\u7406\u722C\u52A8\u3001\u6BD4\u4F8B\u53D8\u5316\u6216\u52A8\u4F5C\u6F02\u79FB\u3002" },
+  "background-relight": { directive: "\u6362\u666F\u540E\u5C06\u4E3B\u5149\u3001\u8865\u5149\u4E0E\u8F6E\u5ED3\u5149\u540C\u6B65\u5230\u539F\u4E3B\u4F53\u3002\u5BF9\u9F50\u5730\u5E73\u7EBF\u3001\u9634\u5F71\u5E73\u9762\u3001\u53CD\u5C04\u4E0E\u900F\u89C6\u3002", lock: "\u4FDD\u6301\u524D\u666F\u8499\u7248\u3001\u4E3B\u4F53\u9020\u578B\u3001\u9053\u5177\u4F4D\u7F6E\u3001\u52A8\u4F5C\u65F6\u5E8F\u548C\u955C\u5934\u89C6\u5DEE\u3002", guard: "\u907F\u514D\u5149\u6655\u3001\u5149\u7167\u95EA\u70C1\u3001\u9634\u5F71\u65B9\u5411\u4E0D\u4E00\u81F4\u3001\u62A0\u50CF\u786C\u8FB9\u548C\u5730\u5E73\u7EBF\u6ED1\u52A8\u3002" },
+  "presenter-gesture": { directive: "\u4F7F\u7528\u539F\u521B\u865A\u62DF\u4E3B\u6301\u4EBA\u3002\u8BA9\u53E3\u578B\u4E0E\u7ED9\u5B9A\u8BED\u97F3\u5BF9\u9F50\uFF0C\u5728\u81EA\u7136\u505C\u987F\u65F6\u7728\u773C\uFF0C\u914D\u5408\u5173\u952E\u8BCD\u505A\u4E00\u6B21\u514B\u5236\u7684\u624B\u52BF\u3002", lock: "\u4FDD\u6301\u865A\u62DF\u89D2\u8272\u8BBE\u8BA1\u3001\u671D\u5411\u955C\u5934\u7684\u89C6\u7EBF\u3001\u670D\u88C5\u3001\u624B\u90E8\u7ED3\u6784\u3001\u53E3\u64AD\u8282\u594F\u4E0E\u6784\u56FE\u3002", guard: "\u907F\u514D\u5192\u5145\u771F\u4EBA\u3001\u66FF\u6362\u8EAB\u4EFD\u3001\u514B\u9686\u58F0\u97F3\u3001\u4E0B\u988C\u6296\u52A8\u3001\u8868\u60C5\u51DD\u56FA\u548C\u624B\u52BF\u5938\u5F20\u3002" }
+};
+var chineseEditAdapters = {
+  seedance: "\u7528\u6E90\u9996\u5E27\u56FA\u5B9A\u4E3B\u4F53\uFF0C\u5728\u539F\u6709\u955C\u5934\u65F6\u5E8F\u4E2D\u5EF6\u7EED\u4FEE\u6539\u3002",
+  kling: "\u5148\u63CF\u8FF0\u4FEE\u6539\u5BF9\u8C61\u548C\u53EF\u89C1\u52A8\u4F5C\uFF0C\u4FDD\u6301\u63A5\u89E6\u548C\u60EF\u6027\u8FDE\u8D2F\u3002",
+  veo: "\u6309\u8FDE\u7EED\u955C\u5934\u63CF\u8FF0\u7F16\u8F91\uFF0C\u5355\u72EC\u6807\u51FA\u53E3\u64AD\u548C\u97F3\u6548\u7684\u65F6\u95F4\u3002",
+  sora: "\u5728\u8FDE\u7EED\u955C\u5934\u4E2D\u4FDD\u6301\u52A8\u4F5C\u3001\u5149\u5F71\u4E0E\u7F16\u8F91\u6548\u679C\u4E00\u81F4\u3002",
+  wan: "\u7528\u4E00\u53E5\u7B80\u6D01\u7684\u6B63\u5411\u6307\u4EE4\u5199\u660E\u53EF\u89C1\u53D8\u5316\u4E0E\u52A8\u4F5C\u3002"
+};
+function compileSceneEdit(input, zh = false) {
   const { editMode = "prop-product-swap", model = "seedance" } = input;
   if (!editModeIds.includes(editMode)) throw new Error("Choose a supported edit mode.");
   if (!modelIds.includes(model)) throw new Error("Choose a supported model.");
   const request = field(input.idea, "an edit brief", 600);
   if (disallowedEdit.test(request.normalize("NFKC"))) throw new Error("Describe an edit to an original subject\u2019s props, style, scene, lighting or virtual performance.");
-  const selected = editModes[editMode];
+  const selected = (zh ? chineseEditDetails : editModes)[editMode];
   const adapters2 = {
     seedance: "Anchor the source frame at the opening and carry the effect through the original shot timing.",
     kling: "Describe the changed subject and visible action first; keep contact and inertia physically consistent.",
@@ -626,9 +639,9 @@ function compileSceneEdit(input) {
     mode: "scene-edit",
     editMode,
     model,
-    directive: `${selected.directive} Requested change: \u201C${request}\u201D ${adapters2[model]}`,
+    directive: zh ? `${selected.directive} \u4FEE\u6539\u8981\u6C42\uFF1A\u201C${request}\u201D ${chineseEditAdapters[model]}` : `${selected.directive} Requested change: \u201C${request}\u201D ${adapters2[model]}`,
     preservationLock: selected.lock,
-    negativeGuard: `${selected.guard} No identity substitution or impersonation.`
+    negativeGuard: zh ? `${selected.guard} \u7981\u6B62\u66FF\u6362\u8EAB\u4EFD\u6216\u5192\u5145\u4ED6\u4EBA\u3002` : `${selected.guard} No identity substitution or impersonation.`
   };
 }
 function editMarkdown(result) {

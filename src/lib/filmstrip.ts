@@ -1,5 +1,6 @@
 import { tracks, type Track } from './catalog';
-import type { Shot, Storyboard } from './compiler';
+import type { Shot, StoryboardDocument } from './compiler';
+import { chineseRemixStarters } from './studio-copy';
 import { remixStarters } from './workflows';
 
 const sceneLabels = {
@@ -14,6 +15,24 @@ const sceneLabels = {
   'mystery-horror': [['Room 13 rings', 'Red bell cord'], ['Missing minute', 'Brass clocks'], ['Lantern rule', 'Amber lantern']],
   'product-ad': [['Cobalt bottle', 'Cobalt finish'], ['Pocket speaker', 'Amber dial'], ['Trail shoe', 'Orange laces']],
 } as const;
+const chineseSceneLabels: Record<Track, readonly [string, string][]> = {
+  cinematic: [['末班列车', '铁锈红外套'], ['深夜咖啡', '象牙色杯子'], ['驶入沙漠', '沙色轿跑']],
+  'anime-drama': [['来自未来的信', '蓝色夹克'], ['灯下决斗', '灰蓝围巾'], ['天台约定', '蓝色保温杯']],
+  faceless: [['遗落的钥匙', '黄铜钥匙'], ['慢节奏清晨', '黄铜托盘'], ['冰块实验', '冰块']],
+  'shorts-script': [['桌灯逆光', '红色马克杯'], ['纸张支架', '纸支架'], ['理线妙招', '白色线缆']],
+  'stick-figure': [['打不开的门', '圆形头部'], ['纸飞机', '纸飞机'], ['消失的线', '粉笔桥']],
+  'kids-animation': [['月亮种子', '桃色小兔'], ['数云朵', '米色小熊'], ['树叶伞', '毛毡刺猬']],
+  'pov-first-person': [['醒在 1348 年', '亚麻袖口'], ['轨道维修', '银色安全绳'], ['屋顶上的猫', '白色猫爪']],
+  'talking-pets': [['零食盘点', '虎斑猫与柯基'], ['窗边会议', '白色脚趾'], ['洗衣教练', '梅紫蝴蝶结']],
+  'mystery-horror': [['13 号房来电', '红色铃绳'], ['消失的一分钟', '黄铜钟'], ['灯笼守则', '琥珀色灯笼']],
+  'product-ad': [['钴蓝水瓶', '钴蓝表面'], ['口袋音箱', '琥珀色旋钮'], ['越野跑鞋', '橙色鞋带']],
+};
+const chineseLighting: Record<Track, string> = {
+  cinematic: '45° 侧主光', 'anime-drama': '轮廓光', faceless: '掠射光',
+  'shorts-script': '均匀主光', 'stick-figure': '平光', 'kids-animation': '柔和彩光',
+  'pov-first-person': '平视布光', 'talking-pets': '柔和主光', 'mystery-horror': '冷色轮廓光', 'product-ad': '微距主光',
+};
+
 const lighting = {
   cinematic: '45° side key', 'anime-drama': 'Rim light', faceless: 'Raking light',
   'shorts-script': 'Even key', 'stick-figure': 'Flat light', 'kids-animation': 'Pastel fill',
@@ -31,23 +50,23 @@ export function heroArt(track: Track) {
   return legacyScenes.has(track) ? sceneArt(track) : `/scenes/${track}-hero.svg`;
 }
 
-export function starterLabel(track: Track, index: number) {
-  return sceneLabels[track][index][0];
+export function starterLabel(track: Track, index: number, zh = false) {
+  return (zh ? chineseSceneLabels : sceneLabels)[track][index][0];
 }
 
-function starterIndex({ direction }: Storyboard) {
+function starterIndex({ direction }: StoryboardDocument) {
   return tracks[direction.track].starters.findIndex(({ idea }) => idea.en === direction.idea || idea.zh === direction.idea);
 }
 
-export function filmstripAnchor(board: Storyboard) {
+export function filmstripAnchor(board: StoryboardDocument, zh = board.direction.language === 'zh') {
   const { direction } = board;
-  const { track, style, ratio, language } = direction;
+  const { track, style, ratio } = direction;
   const selected = tracks[track];
   const starter = starterIndex(board);
   return [
-    starter < 0 ? 'Subject lock' : sceneLabels[track][starter][1],
-    selected.styles[style][language === 'zh' ? 'zh' : 'en'],
-    lighting[track],
+    starter < 0 ? (zh ? '主体锁定' : 'Subject lock') : (zh ? chineseSceneLabels : sceneLabels)[track][starter][1],
+    selected.styles[style][zh ? 'zh' : 'en'],
+    (zh ? chineseLighting : lighting)[track],
     ratio,
   ];
 }
@@ -85,24 +104,24 @@ function shortBeat(text: string) {
   return text;
 }
 
-export function remixArt(board: Storyboard) {
-  return remixStarters.find(starter => starter.track === board.direction.track && starter.topic === board.direction.idea)?.art;
+export function remixArt(board: StoryboardDocument) {
+  return remixStarters.find((starter, index) => starter.track === board.direction.track && (starter.topic === board.direction.idea || chineseRemixStarters[index].topic === board.direction.idea))?.art;
 }
 
-export function shotPreview(shot: Shot, board: Storyboard, remixed = false) {
+export function shotPreview(shot: Shot, board: StoryboardDocument, remixed = false, imported = false) {
   const { direction } = board;
   const { track, idea, language } = direction;
-  const starter = remixed ? -1 : starterIndex(board);
+  const starter = remixed || imported ? -1 : starterIndex(board);
   const locale = language === 'zh' ? 'zh' : 'en';
   const scenes = tracks[track].starters[starter]?.scenes;
   const indexedBeat = scenes?.findIndex(scene => shot.action.includes(scene[locale])) ?? -1;
-  const beat = indexedBeat < 0 ? Math.round(2 * (Number(shot.id) - 1) / (board.shots.length - 1)) : indexedBeat;
-  const caption = (starter === 0 && locale === 'en' ? defaultCaptions[track]?.[beat] : undefined) ??
+  const beat = indexedBeat < 0 ? Math.round(2 * (Number(shot.id) - 1) / Math.max(1, board.shots.length - 1)) : indexedBeat;
+  const caption = imported ? shot.action : (starter === 0 && locale === 'en' ? defaultCaptions[track]?.[beat] : undefined) ??
     scenes?.[beat]?.[locale] ?? shot.action.match(/“([^”]+)”/u)?.[1] ?? idea;
   const [, lens, motion] = shot.framing.split(' · ');
   return {
     art: (remixed && remixArt(board) ? `${remixArt(board)}-${beat}.svg` : sceneArt(track, Math.max(starter, 0), beat)),
     caption: shortBeat(caption),
-    lens: `${lens} · ${cameraLabels[motion] ?? motion}`,
+    lens: lens && motion ? `${lens} · ${cameraLabels[motion] ?? motion}` : shot.framing,
   };
 }

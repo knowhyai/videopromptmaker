@@ -1,0 +1,48 @@
+---
+import Site from '../../layouts/Site.astro';
+import Hero from '../../components/Hero.astro';
+import Studio from '../../components/Studio.astro';
+import Faq from '../../components/Faq.astro';
+import { trackIds, modelIds, type Model, type Track } from '../../lib/catalog';
+import { faqSchema } from '../../lib/editorial';
+import { workflows, type Workflow } from '../../lib/workflows';
+import { zhLandings } from '../../lib/zh-editorial';
+
+export function getStaticPaths() {
+  return Object.entries(zhLandings).map(([landing, copy]) => ({
+    params: { landing },
+    props: {
+      copy,
+      track: landing === 'viral-remix' ? 'pov-first-person' : trackIds.includes(landing as Track) ? landing : 'cinematic',
+      model: modelIds.includes(landing as Model) ? landing : 'seedance',
+      workflow: Object.hasOwn(workflows, landing) ? landing : 'create',
+    },
+  }));
+}
+const { copy, track, model, workflow } = Astro.props;
+const { title, description, heading, paragraph, faq } = copy;
+const heroCopy: Record<string, string> = {
+  'anime-drama': '从角色设定、对白到动态漫分镜。',
+  faceless: '用道具、手部动作和旁白讲故事。',
+  'shorts-script': '拆出开场钩子、演示和结果。',
+  'stick-figure': '安排关键姿势，让简单动作也有节奏。',
+  'kids-animation': '用柔和运镜讲一段幼儿启蒙故事。',
+  'pov-first-person': '从主角的眼睛进入现场。',
+  'talking-pets': '给萌宠写对白，把最后一拍留给笑点。',
+  'mystery-horror': '用一个异常细节打开故事。',
+  'product-ad': '从商品微距拍到卖点和主画面。',
+  seedance: '为 Seedance 2.0 / 2.5 写好主体、运镜和音画衔接。',
+  kling: '把动作、接触和运镜写进可灵提示词。',
+  veo: '为 Veo 3 分镜写清构图、动作与声音。',
+  'viral-remix': '拆出参考节奏，为自己的题材重新编排。',
+  'scene-edit': '规划道具替换、换景布光和原创虚拟口播。',
+};
+---
+<Site title={`${title} · VideoPromptMaker`} {description} schema={[faqSchema([faq])]}>
+  <Hero {title} description={heroCopy[Astro.params.landing ?? ''] ?? description} track={track as Track} art={workflow === 'scene-edit' ? '/scenes/edit-prop-product-swap-after.svg' : workflow === 'viral-remix' ? '/scenes/remix-pov-time-travel-2.svg' : undefined} />
+  <Studio {track} {model} workflow={workflow as Workflow} />
+  <article class="shell editorial">
+    <div class="reading section-rule"><section><h2>{heading}</h2><p>{paragraph}</p></section></div>
+    <Faq items={[faq]} />
+  </article>
+</Site>

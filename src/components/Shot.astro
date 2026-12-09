@@ -1,33 +1,35 @@
 ---
 import Icon from './Icon.astro';
+import { ui } from '../lib/studio-copy';
 import Frame from './Frame.astro';
 import { shotPreview } from '../lib/filmstrip';
 import type { Shot, Storyboard } from '../lib/compiler';
-interface Props { board: Storyboard; shot?: Shot; remixed?: boolean }
-const { shot, board, remixed } = Astro.props;
+interface Props { board: Storyboard; shot?: Shot; remixed?: boolean; zh?: boolean }
+const { shot, board, remixed, zh = false } = Astro.props;
+const t = ui(zh);
 const preview = shot ? shotPreview(shot, board, remixed) : null;
 ---
 <article class="shot">
   <div class="shot-top">
     <Frame art={preview?.art} frame={shot?.frame} ratio={board.direction.ratio} id={shot?.id} />
-    <span class="timecode" data-field="time">{shot && `${shot.time} · SHOT ${shot.id}`}</span>
+    <span class="timecode" data-field="time">{shot && `${shot.time} · ${zh ? '镜头' : 'SHOT'} ${shot.id}`}</span>
     <span class="lens" data-lens>{preview?.lens}</span>
   </div>
   <div class="shot-body">
     <h3 data-field="title">{shot?.title}</h3>
     <p class="shot-caption" data-caption>{preview?.caption}</p>
     <div class="shot-actions">
-      <button type="button" data-shot-copy={shot?.id ?? ''} class="shot-copy" aria-label={shot ? `Copy prompt for shot ${shot.id}` : 'Copy prompt'}><Icon name="copy" /><span>Copy prompt</span></button>
+      <button type="button" data-shot-copy={shot?.id ?? ''} class="shot-copy" aria-label={shot ? (zh ? `复制第 ${shot.id} 镜提示词` : `Copy prompt for shot ${shot.id}`) : t('Copy prompt')}><Icon name="copy" /><span>{t('Copy prompt')}</span></button>
     </div>
     <details class="shot-inspect">
-      <summary aria-label="Inspect prompt, first frame and negative prompt" title="Inspect prompt · First frame · Negative">Inspect prompt</summary>
+      <summary aria-label={t('Inspect prompt, first frame and negative prompt')}>{t('Inspect prompt')}</summary>
       <dl>
-        <dt>Video model prompt</dt><dd><pre data-field="video">{shot?.video}</pre></dd>
-        <dt>First-frame image prompt</dt><dd><pre data-field="firstFrame">{shot?.firstFrame}</pre></dd>
-        <dt>Negative guard</dt><dd><pre data-field="guard">{shot?.guard}</pre></dd>
-        <dt>Action</dt><dd><p data-field="action">{shot?.action}</p></dd>
-        <dt>Framing</dt><dd><p data-field="framing">{shot?.framing}</p></dd>
-        <dt>Narration / sound</dt><dd><p data-field="audio">{shot?.audio}</p></dd>
+        <dt>{t('Video model prompt')}</dt><dd><pre data-field="video">{shot?.video}</pre></dd>
+        <dt>{t('First-frame image prompt')}</dt><dd><pre data-field="firstFrame">{shot?.firstFrame}</pre></dd>
+        <dt>{t('Negative guard')}</dt><dd><pre data-field="guard">{shot?.guard}</pre></dd>
+        <dt>{t('Action')}</dt><dd><p data-field="action">{shot?.action}</p></dd>
+        <dt>{t('Framing')}</dt><dd><p data-field="framing">{shot?.framing}</p></dd>
+        <dt>{t('Narration / sound')}</dt><dd><p data-field="audio">{shot?.audio}</p></dd>
       </dl>
     </details>
   </div>

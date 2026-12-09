@@ -4,124 +4,158 @@ import Shot from './Shot.astro';
 import { energy, modelIds, models, tracks, ratios, durations, type Track, type Model } from '../lib/catalog';
 import { compileStoryboard, defaults } from '../lib/compiler';
 import { clarifyVideoBrief, compileSceneEdit, editFrameDescriptions, editModes, editModeIds, remixStarters, remixViral, vibes, vibeIds, workflows, workflowIds, type Workflow } from '../lib/workflows';
+import { resolvePlatformLink, platformLinks } from '../lib/platform-links';
+import { chineseRemixStarters, editNames, editSamples, remixChips, modelNames, shotSummary, trackNames, ui, vibeNames, workflowNames } from '../lib/studio-copy';
 import { filmstripAnchor, remixArt, sceneArt, starterLabel } from '../lib/filmstrip';
 
 const { track = 'cinematic', model = 'seedance', workflow = 'create' } = Astro.props as { track?: Track; model?: Model; workflow?: Workflow };
+const zh = Astro.url.pathname.startsWith('/zh/');
+const t = ui(zh);
 const direction = defaults(track, model);
-const remixStarter = remixStarters[0];
-const remix = workflow === 'viral-remix' ? remixViral({ outline: remixStarter.outline, topic: remixStarter.topic, track, model }) : undefined;
+if (zh) {
+  direction.language = 'zh';
+  direction.idea = tracks[track].starters[0].idea.zh;
+}
+const startingRemixes = remixStarters.map((starter, index) => zh ? { ...starter, ...chineseRemixStarters[index] } : starter);
+const remixStarter = startingRemixes[0];
+const remix = workflow === 'viral-remix' ? remixViral({ outline: remixStarter.outline, topic: remixStarter.topic, track, model, language: direction.language }) : undefined;
 const board = remix?.board ?? compileStoryboard({ ...direction });
-const chips = remix ? [`0–3s · ${remix.deconstruction.hook}`, remix.deconstruction.pacing, remix.deconstruction.cadence] : filmstripAnchor(board);
+const chips = remix ? remixChips(remix.deconstruction, zh) : filmstripAnchor(board, zh);
 const editMode = 'prop-product-swap';
-const edit = compileSceneEdit({ editMode, model, idea: editModes[editMode].sample });
+const editSample = zh ? editSamples[editMode] : editModes[editMode].sample;
+const edit = compileSceneEdit({ editMode, model, idea: editSample }, zh);
+const launch = resolvePlatformLink(platformLinks[model], zh ? 'zh' : 'en');
 const guide = clarifyVideoBrief({ workflow, model, idea: direction.idea }).direction;
 const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-figure', 'kids-animation', 'cinematic', 'pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad'];
 ---
-<section class="shell studio" id="studio" data-studio data-track={track} data-model={model} data-workflow={workflow} aria-label="Director studio">
+<section class="shell studio" id="studio" data-studio data-track={track} data-model={model} data-workflow={workflow} data-locale={zh ? 'zh' : 'en'} aria-label={t('Director studio')}>
   <div class="studio-controls">
-    <div class="workflow-switch" role="group" aria-label="Studio workflow">
-      {workflowIds.map(id => <button class="workflow-tab" type="button" data-workflow-id={id} aria-pressed={workflow === id}>{workflows[id].label}</button>)}
+    <div class="workflow-switch" role="group" aria-label={t('Studio workflow')}>
+      {workflowIds.map(id => <button class="workflow-tab" type="button" data-workflow-id={id} aria-pressed={workflow === id}>{zh ? workflowNames[id] : workflows[id].label}</button>)}
     </div>
-    <button class="guide-trigger" type="button" aria-controls="direction-guide" aria-expanded="false">Not sure? <span>3-step guide</span></button>
+    <button class="guide-trigger" type="button" aria-controls="direction-guide" aria-expanded="false">{t('Not sure?')} <span>{t('3-step guide')}</span></button>
   </div>
-  <form id="direction-guide" class="guide-form panel" aria-label="3-step guide" hidden>
-    <div><label for="guide-workflow">1. Goal / Workflow</label><select id="guide-workflow">{workflowIds.map(id => <option value={id} selected={id === guide.workflow}>{workflows[id].label}</option>)}</select></div>
-    <div><label for="guide-vibe">2. Content Vibe</label><select id="guide-vibe">{vibeIds.map(id => <option value={id} selected={id === guide.vibe}>{vibes[id]}</option>)}</select></div>
-    <div><label for="guide-model">3. Target Model</label><select id="guide-model">{modelIds.map(id => <option value={id} selected={id === guide.model}>{models[id].label}</option>)}</select></div>
+  <form id="direction-guide" class="guide-form panel" aria-label={t('3-step guide')} hidden>
+    <div><label for="guide-workflow">{t('1. Goal / Workflow')}</label><select id="guide-workflow">{workflowIds.map(id => <option value={id} selected={id === guide.workflow}>{zh ? workflowNames[id] : workflows[id].label}</option>)}</select></div>
+    <div><label for="guide-vibe">{t('2. Content Vibe')}</label><select id="guide-vibe">{vibeIds.map(id => <option value={id} selected={id === guide.vibe}>{zh ? vibeNames[id] : vibes[id]}</option>)}</select></div>
+    <div><label for="guide-model">{t('3. Target Model')}</label><select id="guide-model">{modelIds.map(id => <option value={id} selected={id === guide.model}>{zh ? modelNames[id] : models[id].label}</option>)}</select></div>
     <button type="submit" class="compile">Apply direction <Icon name="arrow" /></button>
   </form>
-  <div class="track-strip" role="group" aria-label="Creator track" hidden={workflow === 'scene-edit'}>
-    {trackOrder.map(id => <button class="track-tab" type="button" data-track-id={id} aria-pressed={id === track}><Icon name={tracks[id].icon} /><span>{tracks[id].short}</span></button>)}
+  <div class="track-strip" role="group" aria-label={t('Creator track')} hidden={workflow === 'scene-edit'}>
+    {trackOrder.map(id => <button class="track-tab" type="button" data-track-id={id} aria-pressed={id === track}><Icon name={tracks[id].icon} /><span>{zh ? trackNames[id] : tracks[id].short}</span></button>)}
   </div>
   <div class="workbench">
     <form class="direction panel" id="direction-form" novalidate>
       <div class="panel-heading">
-        <h2>Direction</h2>
+        <h2>{t('Direction')}</h2>
       </div>
       <fieldset>
-        <legend>Model</legend>
+        <legend>{t('Model')}</legend>
         <div class="model-pills">
-          {modelIds.map(id => <button type="button" class="pill" data-model-id={id} aria-pressed={id === model} title={models[id].name}>{models[id].label}</button>)}
+          {modelIds.map(id => <button type="button" class="pill" data-model-id={id} aria-pressed={id === model} title={models[id].name}>{zh ? modelNames[id] : models[id].label}</button>)}
         </div>
       </fieldset>
       <div class="idea-group" data-controls="create" hidden={workflow !== 'create'}>
-        <label for="idea">Your video idea</label>
+        <label for="idea">{t('Your video idea')}</label>
         <textarea id="idea" name="idea" rows="2" maxlength="600" required>{direction.idea}</textarea>
-        <div class="starters" aria-label="Story starters" role="group">
+        <div class="starters" aria-label={t('Story starters')} role="group">
           {tracks[track].starters.map((_, index) => (
             <button class="starter" type="button" data-starter={index} aria-pressed={index === 0}>
               <img src={sceneArt(track, index)} width="64" height="36" alt="" />
-              <span data-starter-label>{starterLabel(track, index)}</span>
+              <span data-starter-label>{starterLabel(track, index, zh)}</span>
             </button>
           ))}
         </div>
       </div>
       <div class="idea-group remix-input" data-controls="viral-remix" hidden={workflow !== 'viral-remix'}>
-        <label for="remix-outline">Reference beat outline</label>
+        <label for="remix-outline">{t('Reference beat outline')}</label>
         <textarea id="remix-outline" rows="3" maxlength="4000">{remixStarter.outline}</textarea>
-        <div class="starters" aria-label="Remix starters" role="group">
-          {remixStarters.map((starter, index) => <button class="starter" type="button" data-remix-starter={index} aria-pressed={index === 0}><img src={`${starter.art}-0.svg`} width="64" height="36" alt="" /><span>{starter.label}</span></button>)}
+        <div class="starters" aria-label={t('Remix starters')} role="group">
+          {startingRemixes.map((starter, index) => <button class="starter" type="button" data-remix-starter={index} aria-pressed={index === 0}><img src={`${starter.art}-0.svg`} width="64" height="36" alt="" /><span>{starter.label}</span></button>)}
         </div>
-        <label for="remix-topic">Your New Topic</label>
+        <label for="remix-topic">{t('Your New Topic')}</label>
         <textarea id="remix-topic" rows="2" maxlength="600">{remixStarter.topic}</textarea>
       </div>
       <div class="idea-group edit-input" data-controls="scene-edit" hidden={workflow !== 'scene-edit'}>
-        <label for="edit-mode">Edit mode</label>
-        <select id="edit-mode">{editModeIds.map(id => <option value={id}>{editModes[id].label}</option>)}</select>
-        <label for="edit-brief">What should change?</label>
-        <textarea id="edit-brief" rows="3" maxlength="600">{editModes[editMode].sample}</textarea>
+        <label for="edit-mode">{t('Edit mode')}</label>
+        <select id="edit-mode">{editModeIds.map(id => <option value={id}>{zh ? editNames[id] : editModes[id].label}</option>)}</select>
+        <label for="edit-brief">{t('What should change?')}</label>
+        <textarea id="edit-brief" rows="3" maxlength="600">{editSample}</textarea>
       </div>
-      <button class="compile studio-compile" type="submit"><span data-compile-label>{workflow === 'scene-edit' ? 'Compile edit' : workflow === 'viral-remix' ? 'Compile remix' : 'Compile storyboard'}</span> <Icon name="arrow" /></button>
+      <button class="compile studio-compile" type="submit"><span data-compile-label>{t(workflow === 'scene-edit' ? 'Compile edit' : workflow === 'viral-remix' ? 'Compile remix' : 'Compile storyboard')}</span> <Icon name="arrow" /></button>
       <details class="shot-settings" hidden={workflow !== 'create'}>
-        <summary>Shot settings</summary>
+        <summary>{t('Shot settings')}</summary>
         <div class="select-grid">
-          <div><label for="ratio">Aspect ratio</label><select name="ratio" id="ratio">{ratios.map(ratio => <option selected={direction.ratio === ratio}>{ratio}</option>)}</select></div>
-          <div><label for="shots">Duration</label><select name="shots" id="shots">{Object.entries(durations).map(([count, length]) => <option value={count} selected={direction.shots === Number(count)}>{length}s · {count} shots</option>)}</select></div>
-          <div><label for="style">Visual style</label><select name="style" id="style">{tracks[track].styles.map((style, index) => <option value={index}>{style.en}</option>)}</select></div>
-          <div><label for="energy">Camera energy</label><select name="energy" id="energy">{Object.entries(energy).map(([key, label]) => <option value={key} selected={direction.energy === key}>{label.en}</option>)}</select></div>
-          <div><label for="language">Prompt language</label><select name="language" id="language"><option value="en">English</option><option value="zh">中文</option><option value="both">EN + 中文</option></select></div>
+          <div><label for="ratio">{t('Aspect ratio')}</label><select name="ratio" id="ratio">{ratios.map(ratio => <option selected={direction.ratio === ratio}>{ratio}</option>)}</select></div>
+          <div><label for="shots">{t('Duration')}</label><select name="shots" id="shots">{Object.entries(durations).map(([count, length]) => <option value={count} selected={direction.shots === Number(count)}>{shotSummary(zh, length, Number(count))}</option>)}</select></div>
+          <div><label for="style">{t('Visual style')}</label><select name="style" id="style">{tracks[track].styles.map((style, index) => <option value={index}>{style[zh ? 'zh' : 'en']}</option>)}</select></div>
+          <div><label for="energy">{t('Camera energy')}</label><select name="energy" id="energy">{Object.entries(energy).map(([key, label]) => <option value={key} selected={direction.energy === key}>{label[zh ? 'zh' : 'en']}</option>)}</select></div>
+          <div><label for="language">{t('Prompt language')}</label><select name="language" id="language"><option value="en" selected={!zh}>English</option><option value="zh" selected={zh}>中文</option><option value="both">EN + 中文</option></select></div>
         </div>
       </details>
       <p class="form-error" role="status"></p>
     </form>
     <section class="output panel" aria-labelledby="output-title">
       <div class="panel-heading output-heading">
-        <div class="output-title"><h2 id="output-title" tabindex="-1">{workflow === 'scene-edit' ? 'Edit preview' : remix ? 'Remixed storyboard' : 'Storyboard'}</h2><span class="output-meta">{workflow === 'scene-edit' ? '' : `${board.total}s · ${board.shots.length} shots${remix && !remixArt(board) ? ' · Framing refs' : ''}`}</span></div>
-        <details class="export" hidden={workflow === 'scene-edit'}>
-          <summary>Export</summary>
-          <div class="export-bar" aria-label="Export storyboard" role="group">
-            <button type="button" data-export="all"><Icon name="copy" /> Copy all prompts</button>
+        <div class="output-title"><h2 id="output-title" tabindex="-1">{t(workflow === 'scene-edit' ? 'Edit preview' : remix ? 'Remixed storyboard' : 'Storyboard')}</h2><span class="output-meta">{workflow === 'scene-edit' ? '' : `${shotSummary(zh, board.total, board.shots.length)}${remix && !remixArt(board) ? ` · ${t('Framing refs')}` : ''}`}</span></div>
+        <div class="output-actions" hidden={workflow === 'scene-edit'}>
+          <button type="button" class="import-trigger" data-import-open aria-haspopup="dialog">{t('Import STORYBOARD.md')}</button>
+          <details class="export">
+          <summary>{t('Export')}</summary>
+          <div class="export-bar" aria-label={t('Export storyboard')} role="group">
+            <button type="button" data-export="all"><Icon name="copy" /> {t('Copy all prompts')}</button>
             <button type="button" data-export="md"><Icon name="download" /> Markdown</button>
             <button type="button" data-export="json"><Icon name="download" /> JSON</button>
-            <button type="button" data-export="mcp"><Icon name="code" /> Copy MCP call</button>
+            <button type="button" data-export="director"><Icon name="code" /> {t('Copy Director Prompt for ChatGPT / DeepSeek / Claude')}</button>
+            <button type="button" data-export="mcp"><Icon name="code" /> {t('Copy MCP call')}</button>
           </div>
-        </details>
-        <button class="edit-copy" type="button" data-copy-edit hidden={workflow !== 'scene-edit'}><Icon name="copy" /> Copy edit</button>
+          </details>
+        </div>
+        <button class="edit-copy" type="button" data-copy-edit hidden={workflow !== 'scene-edit'}><Icon name="copy" /> {t('Copy edit')}</button>
+      </div>
+      <div class="platform-launch" hidden={workflow === 'scene-edit'}>
+        <a href={launch.url} target="_blank" rel={launch.rel} data-platform-launch title={t('Opening prompt')}><span data-platform-label>{launch.label}</span><Icon name="external" /></a>
+        <span data-platform-disclosure hidden={!launch.disclosure}>{launch.disclosure}</span>
       </div>
       <div class="filmstrip" hidden={workflow === 'scene-edit'}>
-        <div class="anchor" aria-label={remix ? "Structural deconstruction" : "Visual anchor"} role="group">
-          <ul class="anchor-chips" aria-label={remix ? "Hook, pacing and camera cadence" : "Anchor highlights"} tabindex="0">{chips.map(chip => <li>{chip}</li>)}</ul>
-          <button type="button" data-export="anchor" aria-label={remix ? "Copy structure" : "Copy anchor"}><Icon name="copy" /><span>{remix ? "Copy structure" : "Copy anchor"}</span></button>
+        <div class="anchor" aria-label={t(remix ? "Structural deconstruction" : "Visual anchor")} role="group">
+          <ul class="anchor-chips" aria-label={t(remix ? "Hook, pacing and camera cadence" : "Anchor highlights")} tabindex="0">{chips.map(chip => <li>{chip}</li>)}</ul>
+          <button type="button" data-export="anchor" aria-label={t(remix ? "Copy structure" : "Copy anchor")}><Icon name="copy" /><span>{t(remix ? "Copy structure" : "Copy anchor")}</span></button>
         </div>
-        <div class="shots">{workflow !== 'scene-edit' && board.shots.map(shot => <Shot {shot} {board} remixed={!!remix} />)}</div>
+        <div class="shots">{workflow !== 'scene-edit' && board.shots.map(shot => <Shot {shot} {board} {zh} remixed={!!remix} />)}</div>
       </div>
       <div class="edit-result" hidden={workflow !== 'scene-edit'}>
         <div class="edit-frames">
-          {['before', 'after'].map(state => <figure><img data-edit-frame={state} src={`/scenes/edit-${editMode}-${state}.svg`} width="640" height="360" alt={state === 'before' ? editFrameDescriptions.before : editFrameDescriptions.after[editMode]} /><figcaption>{state === 'before' ? 'Before · Reference' : 'After · Example edit'}</figcaption></figure>)}
+          {['before', 'after'].map(state => <figure><img data-edit-frame={state} src={`/scenes/edit-${editMode}-${state}.svg`} width="640" height="360" alt={t(state === 'before' ? editFrameDescriptions.before : editFrameDescriptions.after[editMode])} /><figcaption>{t(state === 'before' ? 'Before · Reference' : 'After · Example edit')}</figcaption></figure>)}
         </div>
         <details class="edit-directive">
-          <summary>Inspect edit prompts</summary>
+          <summary>{t('Inspect edit prompts')}</summary>
           <dl>
-            <dt>Edit directive prompt</dt><dd><pre data-edit-value="directive">{edit.directive}</pre></dd>
-            <dt>Preservation lock</dt><dd><pre data-edit-value="preservationLock">{edit.preservationLock}</pre></dd>
-            <dt>Negative guard</dt><dd><pre data-edit-value="negativeGuard">{edit.negativeGuard}</pre></dd>
+            <dt>{t('Edit directive prompt')}</dt><dd><pre data-edit-value="directive">{edit.directive}</pre></dd>
+            <dt>{t('Preservation lock')}</dt><dd><pre data-edit-value="preservationLock">{edit.preservationLock}</pre></dd>
+            <dt>{t('Negative guard')}</dt><dd><pre data-edit-value="negativeGuard">{edit.negativeGuard}</pre></dd>
           </dl>
         </details>
       </div>
     </section>
   </div>
-  <template id="shot-template"><Shot {board} /></template>
-  <noscript><p class="field-note">This sample is available as plain text. Enable JavaScript to compile a new storyboard in your browser.</p></noscript>
+  <dialog class="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <h2 id="import-title">{t('Import STORYBOARD.md')}</h2>
+      <p>{t('Paste Markdown or drop a .md file here.')}</p>
+      <label for="import-markdown">{t('Storyboard Markdown')}</label>
+      <textarea id="import-markdown" rows="10" spellcheck="false" maxlength="200000" autofocus></textarea>
+      <label for="import-file">{t('Choose Markdown file')}</label>
+      <input id="import-file" type="file" accept=".md,.markdown,text/markdown" />
+      <p class="form-error" id="import-error" role="status"></p>
+      <div class="import-actions">
+        <button type="button" data-import-close>{t('Cancel')}</button>
+        <button type="submit" class="compile">{t('Render storyboard')}</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="shot-template"><Shot {board} {zh} /></template>
+  <noscript><p class="field-note">{t('This sample is available as plain text. Enable JavaScript to compile a new storyboard in your browser.')}</p></noscript>
 </section>
 <script>
   import '../lib/studio';

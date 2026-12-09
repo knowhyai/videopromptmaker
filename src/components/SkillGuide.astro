@@ -1,0 +1,63 @@
+---
+import Site from '../layouts/Site.astro';
+import DocumentHead from './DocumentHead.astro';
+import CodeBlock from './CodeBlock.astro';
+const zh = Astro.url.pathname.startsWith('/zh/');
+const title = zh ? 'VideoPromptMaker 本地 Agent Skill' : 'VideoPromptMaker Agent Skill';
+const description = zh ? '在本机离线生成分镜、爆款拆解与场景编辑提示词。' : 'Compile storyboards, remixes, and scene edits offline.';
+const word = (en: string, cn: string) => zh ? cn : en;
+const chineseExample = [
+  '## 镜头 01 · 00:00–00:05 · 来自明天的信',
+  '细节特写 · 85mm · 平稳推进 · 9:16',
+  '', '### 画面动作', '邮差认出信封上是自己的字迹，手停在半空。',
+  '', '### 旁白与对白', '先留一拍无声反应。',
+  '', '### 视频模型提示词', '[主体锚点] 黑色短刘海，蓝夹克；手停下时镜头平稳推进。',
+  '', '### 首帧图像提示词', '米色信封和黄铜包扣的静态特写。',
+  '', '### 负面约束', '保持瞳色和衣服一致。',
+].join('\n');
+---
+<Site title={`${title} · VideoPromptMaker`} {description}>
+  <DocumentHead {title} {description} compact />
+  <div class="shell editorial doc-grid">
+    <section>
+      <h2>{word('Install and run locally', '安装并在本机运行')}</h2>
+      <CodeBlock id="install-skill" title={word('Install the skill', '安装 Skill')} code="npx skills add knowhyai/videopromptmaker" />
+      <CodeBlock id="compile-skill" title={word('Compile Markdown', '生成 Markdown 分镜')} code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+  --track anime-drama --model seedance \\
+  --idea "${word("A courier finds a letter from tomorrow.", "邮差收到一封来自明天的信。")}"${zh ? " --language zh" : ""} \\
+  --shots 3 --format md > STORYBOARD.md`} />
+      <CodeBlock id="lint-skill" title={word('Lint a prompt', '检查提示词')} code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+  --lint "A locked overhead camera observes a brass key in warm sidelight."`} />
+      <details>
+        <summary>{word('Remix, edit and clarify examples', '爆款拆解、场景编辑与引导示例')}</summary>
+        <CodeBlock id="remix-skill" title={word('Remix a reference outline', '拆解参考节奏')} code={'node scripts/vpm-cli.mjs --mode remix --outline "Hook, quick cuts, then a held reveal." --topic "An astronaut finds frost on a seed capsule." --track pov-first-person --format json'} />
+        <CodeBlock id="edit-skill" title={word('Direct a scene edit', '编排场景编辑')} code={'node scripts/vpm-cli.mjs --mode edit --edit-mode background-relight --idea "Place the original subject in a violet dusk studio."'} />
+        <CodeBlock id="clarify-skill" title={word('Get direction questions', '获取导演引导问题')} code={'node scripts/vpm-cli.mjs --clarify --idea "A short video"'} />
+      </details>
+      <p>{zh ? <>需要 Node.js 18 或以上版本，支持离线运行。进入已安装的 Skill 文件夹，执行 <code>node scripts/vpm-cli.mjs</code>。运行 <code>--help</code> 可查看所支持的赛道、模型、风格与语言选项。</> : <>Requires Node.js 18 or later and works offline. From the installed skill folder, use <code>node scripts/vpm-cli.mjs</code>. Run <code>--help</code> for supported track, model, style, and language options.</>}</p>
+    </section>
+    <section>
+      <h2>{word('The STORYBOARD.md contract', 'STORYBOARD.md 格式')}</h2>
+      <CodeBlock id="storyboard-example" title={word('Example shot structure', '镜头格式示例')} code={zh ? chineseExample : `## Shot 01 · 00:00–00:05 · Hook
+Detail Close-Up · 85mm · measured dolly in · 9:16
+
+### Action
+The courier freezes at the sight of her handwriting.
+
+### Narration / dialogue cue
+Hold one silent reaction before dialogue.
+
+### Video model prompt
+[Subject Anchor] A1 · short black fringe and blue courier jacket.
+[Motion + Camera] Dolly in as her hand stops.
+
+### First-frame image prompt
+Still opening frame of a cream envelope and brass satchel clasp.
+
+### Negative guard
+Avoid eye-color swaps and outfit swaps.`} />
+      <p>{zh ? <>第 1 版以 <code># STORYBOARD</code> 开头，紧接格式元数据、剧情梗概和可复用的视觉锚点。生成的文件可在<a href="/zh/#studio">中文导演台</a>里导入。</> : <>Version 1 starts with <code># STORYBOARD</code>, format metadata, the premise, and a reusable visual anchor.</>}</p>
+      <p>{zh ? <>需要接入工作流时使用 <code>--format json</code>。根对象含 <code>version</code>、<code>direction</code>、以秒计的 <code>total</code>、<code>anchor</code> 和 <code>shots</code>。每个镜头都含时段、构图与提示词。</> : <>For pipelines use <code>--format json</code>. The root exposes <code>version</code>, <code>direction</code>, <code>total</code> in seconds, <code>anchor</code>, and <code>shots</code>. A shot contains its time range, framing and prompt text.</>}</p>
+    </section>
+  </div>
+</Site>

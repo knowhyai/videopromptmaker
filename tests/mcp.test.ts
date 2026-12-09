@@ -27,6 +27,7 @@ describe('MCP over HTTP', () => {
       'list_video_tracks', 'compile_anime_drama_storyboard', 'compile_faceless_video_plan',
       'compile_shorts_script_shots', 'compile_stick_figure_animation', 'compile_kids_animation_storyboard',
       'adapt_prompt_for_model', 'lint_video_prompt', 'clarify_video_brief', 'deconstruct_and_remix_viral', 'compile_subject_scene_edit',
+      'compile_pov_first_person', 'compile_talking_pets_skit', 'compile_mystery_horror_story', 'compile_product_ad_commercial',
     ]));
     for (const tool of result.tools) expect(tool.annotations).toEqual({
       readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false,

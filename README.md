@@ -19,7 +19,13 @@ npm run test:browser
 
 `npm run dev` serves the studio. For the studio and its live local MCP playground together, build and run `npx wrangler pages dev dist --compatibility-date 2025-03-26`.
 
-The live design gate runs after the build. Set `VPM_DESIGN_AUDIT_URL` to the audit MCP endpoint and run `node scripts/audit-ui.mjs`. Set `VPM_AUDIT_REPORT` to save the returned findings and contrast measurements. Set `VPM_SCREENSHOTS` to capture viewport screenshots during Playwright.
+The live design gate runs after the build. Set `VPM_DESIGN_AUDIT_URL` to the audit MCP endpoint and run `node scripts/audit-ui.mjs`. Set `VPM_AUDIT_REPORT` to save the returned findings and contrast measurements. Set `VPM_R3_SCREENSHOTS` to capture R3 viewport screenshots during Playwright.
+
+## Browser storyboard loop
+
+Use **Export → Copy Director Prompt** to ask an external LLM for a v1 storyboard that matches the current studio settings. Use **Import STORYBOARD.md** to paste the result or load a local Markdown file. Imported shots use illustrated framing references and can be copied or re-exported as Markdown and JSON.
+
+The launch button copies the first shot’s video prompt and opens the model platform in a new tab. Configure official destinations and optional `affiliateUrl` overrides in `src/lib/platform-links.ts`. Referral overrides and explicitly sponsored links display a commission disclosure and add `sponsored` to the link relation.
 
 ## Agent Skill
 

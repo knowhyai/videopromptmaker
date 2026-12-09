@@ -19,11 +19,13 @@ async function invoke(name, args) {
   return JSON.parse(rpc.result.content[0].text);
 }
 
-async function audit(code, framework, name, destination) {
-  const result = await invoke('audit_ui_code', { code, framework, strict: true, locale: 'en' });
-  destination[name] = result;
-  console.log(`${name}: ${result.score}/100, ${result.findings?.length ?? 'unknown'} findings`);
-  for (const finding of result.findings ?? []) console.log(JSON.stringify(finding));
+async function audit(code, framework, name, destination, locale = 'en') {
+  const result = await invoke('audit_ui_code', { code, framework, strict: true, locale });
+  const findings = result.findings ?? result.issues;
+  if (!Array.isArray(findings)) throw new Error(`No issue list was returned for ${name}.`);
+  destination[name] = { ...result, locale, findings };
+  console.log(`${name}: ${result.score}/100, ${findings.length} findings`);
+  for (const finding of findings) console.log(JSON.stringify(finding));
 }
 
 function htmlParts(html) {
@@ -58,7 +60,7 @@ for (const name of (await htmlFiles()).sort()) {
   const html = await readFile(join('dist', name), 'utf8');
   for (const [index, part] of htmlParts(html).entries()) {
     if ([...part].length > limit) throw new Error(`${name} part ${index + 1} exceeds the audit size limit`);
-    await audit(part, 'html', `${name} [${index + 1}]`, report.html);
+    await audit(part, 'html', `${name} [${index + 1}]`, report.html, name.startsWith('zh/') ? 'cjk' : 'en');
   }
 }
 const source = await readFile('src/styles/site.css', 'utf8');
