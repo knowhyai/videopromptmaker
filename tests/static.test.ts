@@ -1,3 +1,4 @@
+import { platformLinks, resolvePlatformLink } from '../src/lib/platform-links';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -60,7 +61,20 @@ describe('production static output', () => {
         expect(html).toContain(`hreflang="zh-Hans" href="https://videopromptmaker.com${zhPath}"`);
         expect(html).toContain(`hreflang="en" href="https://videopromptmaker.com${path}"`);
         expect(html).toContain(`hreflang="x-default" href="https://videopromptmaker.com${path}"`);
-        expect(html).not.toContain('rel="noopener noreferrer sponsored"');
+        const model = html.match(/data-model="([^"]+)"/u)?.[1] as keyof typeof platformLinks;
+        if (model) {
+          const config = platformLinks[model];
+          const link = resolvePlatformLink(config, html === zh ? 'zh' : 'en');
+          const launch = html.match(/<a [^>]*data-platform-launch[^>]*>/u)?.[0];
+          if (config.affiliateUrl || config.isSponsored) {
+            expect(launch).toContain('rel="noopener noreferrer sponsored"');
+            expect(link.disclosure).toMatch(/commission|佣金/u);
+            expect(html).toContain(`data-platform-disclosure>${link.disclosure}</span>`);
+          } else {
+            expect(launch).toContain('rel="noopener noreferrer"');
+            expect(html).not.toContain('rel="noopener noreferrer sponsored"');
+          }
+        }
       }
       if (path !== '/mcp/' && path !== '/skill/') {
         expect(zh).toContain('value="zh" selected');
@@ -86,4 +100,13 @@ describe('production static output', () => {
     expect(png.subarray(12, 16).toString()).toBe('IHDR');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
+});
+
+it('discloses analytics and uses installed Skill paths with stdout first', () => {
+  expect(readFileSync('dist/privacy/index.html', 'utf8')).toContain('static.cloudflareinsights.com/beacon.min.js');
+  for (const path of ['dist/skill/index.html', 'dist/zh/skill/index.html', 'skills/videopromptmaker/SKILL.md']) {
+    const guide = readFileSync(path, 'utf8');
+    expect(guide).toContain('node scripts/vpm-cli.mjs');
+    expect(guide).not.toMatch(/node skills\/|&gt; STORYBOARD.md/u);
+  }
 });

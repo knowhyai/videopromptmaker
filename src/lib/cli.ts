@@ -4,11 +4,11 @@ import { clarifyVideoBrief, compileSceneEdit, editMarkdown, editModeIds, remixMa
 import { compileStoryboard, lintPrompt, storyboardMarkdown } from './compiler';
 
 const usage = `Usage:
-  node vpm-cli.mjs --track <track> --model <model> --idea "A short premise" --shots <3|5|8> --format <md|json>
-  node vpm-cli.mjs --mode remix --outline "Reference beats" --topic "An original topic" --track <track> --model <model>
-  node vpm-cli.mjs --mode edit --edit-mode <edit-mode> --idea "An edit to the original scene" --model <model>
-  node vpm-cli.mjs --clarify [--idea "A brief"] [--workflow <create|viral-remix|scene-edit>] [--vibe <cinematic|fast|playful|eerie|polished>]
-  node vpm-cli.mjs --lint "A video prompt"
+  node scripts/vpm-cli.mjs --track <track> --model <model> --idea "A short premise" --shots <3|5|8> --format <md|json>
+  node scripts/vpm-cli.mjs --mode remix --outline "Reference beats" --topic "An original topic" --track <track> --model <model>
+  node scripts/vpm-cli.mjs --mode edit [--language en|zh] --edit-mode <edit-mode> --idea "An edit to the original scene" --model <model>
+  node scripts/vpm-cli.mjs --clarify [--idea "A brief"] [--workflow <create|viral-remix|scene-edit>] [--vibe <cinematic|fast|playful|eerie|polished>]
+  node scripts/vpm-cli.mjs --lint "A video prompt"
 
 Optional direction flags: --ratio <9:16|16:9|1:1> --style <0|1|2>
   --energy <calm|dynamic|cinematic|viral> --language <en|zh|both>
@@ -38,8 +38,8 @@ try {
     if (clarify) {
       const result = clarifyVideoBrief({ ...direction, workflow, vibe, outline, topic, editMode });
       output(result, value => [
-        ...value.questions.map(question => `- ${question.question} Choices: ${question.choices.join(', ')}. Recommended: ${question.recommended}.`),
-        `Tool: ${value.plan.tool}`, JSON.stringify(value.plan.arguments, null, 2), '',
+        ...value.questions.map(question => !question.choices.length ? question.question : `- ${question.question} Choices: ${question.choices.join(', ')}. Recommended: ${question.recommended}.`),
+        ...(value.plan ? [`Tool: ${value.plan.tool}`, JSON.stringify(value.plan.arguments, null, 2)] : []), '',
       ].join('\n'));
     } else if (mode === 'remix') {
       if (shots !== undefined && shots !== '3') throw new Error('Viral Remix compiles three shots.');

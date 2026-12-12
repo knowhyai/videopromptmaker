@@ -1,5 +1,6 @@
 import { energy, modelIds, models, trackIds, type Model, type Track } from './catalog';
-import { compileStoryboard, defaults, storyboardMarkdown, trackTools, type StoryboardStructure } from './compiler';
+import { compileStoryboard, type StoryboardDocument, storyboardMarkdown, trackTools, type StoryboardStructure } from './compiler';
+import { remixChips } from './studio-copy';
 import { pair } from './track-content';
 
 export const workflows = {
@@ -38,7 +39,7 @@ const movingCadence = {
 } as const;
 
 function field(value: unknown, label: string, max: number) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) throw new Error(`Enter ${label} between 1 and ${max} characters.`);
+  if (typeof value !== 'string' || !value.trim() || Array.from(value).length > max) throw new Error(`Enter ${label} between 1 and ${max} characters.`);
   return value.trim();
 }
 
@@ -50,17 +51,28 @@ export function remixViral(input: Record<string, unknown>) {
   const hook = hookProfiles.find(profile => profile.match.test(outline)) ?? {
     label: 'Immediate action', beat: pair('Show the new subject’s first change at the opening cut.', '开场即表现新主体的首次变化。'),
   };
-  const explicitTurn = outline.match(/(?:\b3\s*[-–—]\s*)([4-9]|1[0-2])\s*s?\b/u);
+  const ranges = [...outline.matchAll(/(\d{1,4})\s*(?:s|秒)?\s*[-–—至]\s*(\d{1,4})\s*(?:s|秒)\s*[:：]?/giu)];
+  const explicit = ranges.length === 3 && ranges.every((match, i) =>
+    Number(match[1]) === (i ? Number(ranges[i - 1][2]) : 0) && Number(match[2]) > Number(match[1]));
+  const [opening, pivot, end] = explicit ? ranges.map(match => Number(match[2])) : [3, 9, 15];
   const fast = /quick|rapid|fast|punch|快切|迅速/iu.test(outline);
-  const pivot = explicitTurn ? Number(explicitTurn[1]) : fast ? 7 : /slow|measured|hold|缓慢/iu.test(outline) ? 10 : 9;
   const subjective = input.track === 'pov-first-person';
   const cadence = subjective ? {
     label: 'Eye-level open → glance → hold',
     motions: [pair('steady eye-level viewpoint', '稳定平视主观镜头'), pair('brief motivated head turn', '短促有动机的转头'), pair('settled gaze hold', '停留在稳定视线')] as const,
   } : /orbit|arc|pull\s?back|环绕|后拉/iu.test(outline) ? movingCadence : cutCadence;
+  const cues = ranges.map((range, i) => {
+    const beat = outline.slice(range.index! + range[0].length, ranges[i + 1]?.index);
+    return /\btilt\b|俯仰/iu.test(beat) ? pair('Tilt', '俯仰')
+      : /\bzoom\b|变焦/iu.test(beat) ? pair('Zoom', '变焦')
+      : /\block\b|锁定机位/iu.test(beat) ? pair('Lock', '固定机位') : undefined;
+  });
+  const motions: StoryboardStructure['motions'] = explicit
+    ? [cues[0] ?? cadence.motions[0], cues[1] ?? cadence.motions[1], cues[2] ?? cadence.motions[2]]
+    : cadence.motions;
   const structure: StoryboardStructure = {
-    boundaries: [0, 3, pivot, 15],
-    motions: cadence.motions,
+    boundaries: [0, opening, pivot, end],
+    motions,
     beats: [hook.beat,
       fast ? pair('Land a quick visual change on the cut, then show its cause.', '在快切处落下可见变化，再展示原因。') : pair('Give the new subject one sustained action that sets up the turn.', '给新主体一个持续动作，为转折铺垫。'),
       pair('Hold the result of the new action so the payoff reads before the end.', '停留展示新动作的结果，确保结尾前能看清变化。')],
@@ -69,7 +81,8 @@ export function remixViral(input: Record<string, unknown>) {
   const board = compileStoryboard({ track, model, ...(ratio === undefined ? {} : { ratio }), ...(style === undefined ? {} : { style }), ...(language === undefined ? {} : { language }), idea, shots: 3 }, structure);
   return {
     mode: 'viral-remix' as const,
-    deconstruction: { hook: hook.label, pacing: `3s hook · ${pivot - 3}s build · ${15 - pivot}s payoff`, cadence: cadence.label },
+    deconstruction: { hook: hook.label, pacing: `${opening}s hook · ${pivot - opening}s build · ${end - pivot}s payoff${explicit ? '' : ' (default pacing applied)'}`,
+      cadence: explicit && cues.some(Boolean) ? motions.map(motion => motion.en).join(' → ') : cadence.label },
     board,
   };
 }
@@ -121,7 +134,8 @@ const chineseEditAdapters: Record<Model, string> = {
   wan: '用一句简洁的正向指令写明可见变化与动作。',
 };
 
-export function compileSceneEdit(input: Record<string, unknown>, zh = false) {
+export function compileSceneEdit(input: Record<string, unknown>, zh = input.language === 'zh') {
+  if (input.language !== undefined && input.language !== 'en' && input.language !== 'zh') throw new Error('Choose language en or zh for edits.');
   const { editMode = 'prop-product-swap', model = 'seedance' } = input;
   if (!editModeIds.includes(editMode as EditMode)) throw new Error('Choose a supported edit mode.');
   if (!modelIds.includes(model as Model)) throw new Error('Choose a supported model.');
@@ -136,7 +150,7 @@ export function compileSceneEdit(input: Record<string, unknown>, zh = false) {
     wan: 'State the visible edit and motion in one compact positive directive.',
   };
   return {
-    mode: 'scene-edit' as const, editMode: editMode as EditMode, model: model as Model,
+    mode: 'scene-edit' as const, language: zh ? 'zh' : 'en', editMode: editMode as EditMode, model: model as Model,
     directive: zh ? `${selected.directive} 修改要求：“${request}” ${chineseEditAdapters[model as Model]}` : `${selected.directive} Requested change: “${request}” ${adapters[model as Model]}`,
     preservationLock: selected.lock,
     negativeGuard: zh ? `${selected.guard} 禁止替换身份或冒充他人。` : `${selected.guard} No identity substitution or impersonation.`,
@@ -144,10 +158,15 @@ export function compileSceneEdit(input: Record<string, unknown>, zh = false) {
 }
 
 export function editMarkdown(result: ReturnType<typeof compileSceneEdit>) {
+  if (result.language === 'zh') return `# 编辑指令 · ${models[result.model].label}\n\n${result.directive}\n\n## 保留要素\n\n${result.preservationLock}\n\n## 负面约束\n\n${result.negativeGuard}\n`;
   return `# Edit directive · ${models[result.model].label}\n\n${result.directive}\n\n## Preservation lock\n\n${result.preservationLock}\n\n## Negative guard\n\n${result.negativeGuard}\n`;
 }
 
-export function remixMarkdown(result: ReturnType<typeof remixViral>) {
+export function remixMarkdown(result: { deconstruction: ReturnType<typeof remixViral>['deconstruction']; board: StoryboardDocument }, zh = result.board.direction.language === 'zh') {
+  if (zh) {
+    const [hook, pacing, cadence] = remixChips(result.deconstruction, true);
+    return `# 改编结构\n\n- 钩子: ${hook}\n- 节奏: ${pacing}\n- 运镜: ${cadence}\n\n${storyboardMarkdown(result.board)}`;
+  }
   return `# Remix structure\n\n- Hook: ${result.deconstruction.hook}\n- Pacing: ${result.deconstruction.pacing}\n- Camera: ${result.deconstruction.cadence}\n\n${storyboardMarkdown(result.board)}`;
 }
 
@@ -166,18 +185,25 @@ const directionByVibe: Record<Vibe, { track: Track; energy: keyof typeof energy;
 
 export function clarifyVideoBrief(input: Record<string, unknown>) {
   const idea = input.idea === undefined || typeof input.idea === 'string' && !input.idea.trim() ? '' : field(input.idea, 'a brief', 600);
-  const outline = input.outline === undefined ? undefined : field(input.outline, 'a reference outline', 4000);
-  const topic = input.topic === undefined ? undefined : field(input.topic, 'a new topic', 600);
+  const outline = input.outline === undefined || typeof input.outline === 'string' && !input.outline.trim() ? undefined : field(input.outline, 'a reference outline', 4000);
+  const topic = input.topic === undefined || typeof input.topic === 'string' && !input.topic.trim() ? undefined : field(input.topic, 'a new topic', 600);
   const inferredEdit = /\b(relight|replace|swap|restyle|presenter|lip.sync)\b|重打光|换装|换背景/u.test(idea.toLowerCase());
   const workflow = input.workflow ?? (outline || /\b(remix|deconstruct)\b|爆款拆解/iu.test(idea) ? 'viral-remix' : inferredEdit ? 'scene-edit' : 'create');
   if (!workflowIds.includes(workflow as Workflow)) throw new Error('Choose a supported workflow.');
-  const inferredTrack = /\b(pov|first.person|astronaut)\b|第一视角/iu.test(idea) ? 'pov-first-person'
-    : /\b(talking (pets?|cats?|dogs?)|tabby|corgi)\b|萌宠/iu.test(idea) ? 'talking-pets'
-    : /\b(horror|mystery|eerie|haunted)\b|悬疑|恐怖/iu.test(idea) ? 'mystery-horror'
-    : /\b(commercial|product ad|e-commerce)\b|商品广告/iu.test(idea) ? 'product-ad' : undefined;
+  const brief = topic || idea;
+  const namedTrack = trackIds.find(id => new RegExp(`\\b${id.replaceAll('-', '[- ]')}\\b`, 'iu').test(brief));
+  const inferredTrack = namedTrack ?? (
+    /漫剧|动漫短剧/u.test(brief) ? 'anime-drama'
+    : /不露脸/u.test(brief) ? 'faceless'
+    : /带货广告/u.test(brief) ? 'product-ad'
+    : /\b(pov|first.person|astronaut)\b|第一视角/iu.test(brief) ? 'pov-first-person'
+    : /\b(talking (pets?|cats?|dogs?)|tabby|corgi)\b|萌宠/iu.test(brief) ? 'talking-pets'
+    : /\b(horror|mystery|eerie|haunted)\b|悬疑|恐怖/iu.test(brief) ? 'mystery-horror'
+    : /\b(commercial|product ad|e-commerce)\b|商品广告/iu.test(brief) ? 'product-ad' : undefined);
   const vibe = input.vibe ?? (inferredTrack === 'talking-pets' ? 'playful' : inferredTrack === 'mystery-horror' ? 'eerie' : inferredTrack === 'product-ad' ? 'polished' : 'cinematic');
-  const model = input.model ?? modelIds.find(id => new RegExp(`\\b${id}\\b`, 'iu').test(idea)) ?? 'seedance';
-  const track = input.track ?? (input.vibe === undefined ? inferredTrack : undefined) ?? directionByVibe[vibe as Vibe]?.track;
+  const alias = /可灵/u.test(brief) ? 'kling' : /即梦/u.test(brief) ? 'seedance' : /万相/u.test(brief) ? 'wan' : undefined;
+  const model = input.model ?? alias ?? modelIds.find(id => new RegExp(`\\b${id}\\b`, 'iu').test(brief)) ?? 'seedance';
+  const track = input.track ?? inferredTrack ?? directionByVibe[vibe as Vibe]?.track;
   if (!vibeIds.includes(vibe as Vibe) || !modelIds.includes(model as Model) || !trackIds.includes(track as Track)) throw new Error('Choose a supported vibe, model, and track.');
   const profile = directionByVibe[vibe as Vibe];
   const editMode = input.editMode ?? (/\b(relight|background|backdrop)\b|换背景|重打光/iu.test(idea) ? 'background-relight'
@@ -185,23 +211,28 @@ export function clarifyVideoBrief(input: Record<string, unknown>) {
     : /\b(presenter|lip.sync)\b|口播/iu.test(idea) ? 'presenter-gesture'
     : /\b(prop|bottle|product)\b|道具/iu.test(idea) ? 'prop-product-swap' : profile.editMode);
   if (!editModeIds.includes(editMode as EditMode)) throw new Error('Choose a supported edit mode.');
-  const direction = { workflow: workflow as Workflow, vibe: vibe as Vibe, track: track as Track, model: model as Model, editMode: editMode as EditMode, energy: profile.energy };
-  const plan = workflow === 'viral-remix'
-    ? { tool: 'deconstruct_and_remix_viral', arguments: { outline: outline ?? remixStarters[0].outline, topic: topic ?? (idea || remixStarters[0].topic), track, model } }
-    : workflow === 'scene-edit'
-      ? { tool: 'compile_subject_scene_edit', arguments: { editMode, model, idea: idea || editModes[editMode as EditMode].sample } }
-      : { tool: trackTools[track as Track], arguments: { idea: idea || defaults(track as Track).idea, model, energy: profile.energy, ...(track === 'cinematic' ? { track } : {}) } };
-  const specific = workflow === 'viral-remix'
-    ? !!outline && !!topic
-    : idea.length >= 25 && (!!input.workflow && (!!input.vibe || !!input.track || !!input.editMode) || !!inferredTrack || inferredEdit);
-  return {
-    status: specific ? 'ready' as const : 'needs-direction' as const,
-    questions: specific ? [] : [
-      { id: 'workflow', question: 'What are you starting with?', choices: workflowIds, recommended: direction.workflow },
-      { id: 'vibe', question: 'How should the video feel?', choices: vibeIds, recommended: direction.vibe },
-      { id: 'model', question: 'Which video model will you use?', choices: modelIds, recommended: direction.model },
-    ],
-    direction,
-    plan,
+  const language = input.language ?? (/\p{Script=Han}/u.test(brief) ? 'zh' : 'en');
+  const camera = track === 'kids-animation' && profile.energy === 'viral' ? 'calm' : profile.energy;
+  const direction = { workflow: workflow as Workflow, vibe: vibe as Vibe, track: track as Track, model: model as Model, editMode: editMode as EditMode, energy: camera, language };
+  const missing = workflow === 'viral-remix'
+    ? [!outline && 'outline', !brief && 'topic'].filter((key): key is string => !!key)
+    : idea ? [] : ['idea'];
+  if (missing.length) return {
+    status: 'needs-direction' as const, direction,
+    questions: missing.map(id => ({ id, question: `Supply the missing ${id}.`, choices: [] as string[], recommended: '' })),
   };
+  const plan = workflow === 'viral-remix'
+    ? { tool: 'deconstruct_and_remix_viral', arguments: { outline, topic: brief, track, model, language } }
+    : workflow === 'scene-edit'
+      ? { tool: 'compile_subject_scene_edit', arguments: { editMode, model, idea, language } }
+      : { tool: trackTools[track as Track], arguments: { idea, model, language, energy: camera, ...(track === 'cinematic' ? { track } : {}) } };
+  const specific = workflow === 'viral-remix' || inferredTrack || inferredEdit || input.track || input.editMode || input.vibe;
+  const questions = [
+    { id: 'workflow', question: 'What are you starting with?', choices: workflowIds, recommended: direction.workflow },
+    { id: 'vibe', question: 'How should the video feel?', choices: vibeIds, recommended: direction.vibe },
+    { id: 'model', question: 'Which video model will you use?', choices: modelIds, recommended: direction.model },
+  ].filter(({ id }) => !input[id]);
+  return specific || !questions.length
+    ? { status: 'ready' as const, questions: [], direction, plan }
+    : { status: 'needs-direction' as const, questions, direction };
 }

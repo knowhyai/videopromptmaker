@@ -1,10 +1,11 @@
+import { parseStoryboardMarkdown } from '../src/lib/storyboard-parser';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { trackIds, tracks } from '../src/lib/catalog';
 import { compileStoryboard, trackTools } from '../src/lib/compiler';
 import { heroArt, sceneArt } from '../src/lib/filmstrip';
-import { clarifyVideoBrief, compileSceneEdit, editMarkdown, editModeIds, editModes, remixStarters, remixViral } from '../src/lib/workflows';
+import { clarifyVideoBrief, compileSceneEdit, editMarkdown, editModeIds, editModes, remixMarkdown, remixStarters, remixViral } from '../src/lib/workflows';
 
 const cli = (...args: string[]) => execFileSync(process.execPath, ['scripts/vpm-cli.mjs', ...args], { encoding: 'utf8' });
 
@@ -89,7 +90,7 @@ describe('Socratic intake', () => {
     expect(ready).toMatchObject({ status: 'ready', questions: [], plan: { tool: 'compile_pov_first_person', arguments: { model: 'veo' } } });
   });
   it('honors guided vibe and routes user-authored remix and edit briefs', () => {
-    expect(clarifyVideoBrief({ vibe: 'eerie' }).plan.tool).toBe(trackTools['mystery-horror']);
+    expect(clarifyVideoBrief({ idea: 'A garden', vibe: 'eerie' }).plan?.tool).toBe(trackTools['mystery-horror']);
     const { outline, topic } = remixStarters[0];
     const remix = clarifyVideoBrief({ outline, topic, model: 'wan' });
     expect(remix).toMatchObject({ status: 'ready', plan: { tool: 'deconstruct_and_remix_viral', arguments: { outline, topic, model: 'wan' } } });
@@ -108,10 +109,33 @@ describe('bundled offline CLI', () => {
     const { outline, topic } = remixStarters[1];
     expect(cli('--mode', 'remix', '--outline', outline, '--topic', topic)).toContain('# Remix structure');
     expect(cli('--mode', 'edit', '--edit-mode', 'background-relight', '--idea', 'A room with violet dusk light.')).toContain('## Preservation lock');
-    expect(JSON.parse(cli('--clarify')).questions).toHaveLength(3);
+    expect(JSON.parse(cli('--clarify')).questions).toHaveLength(1);
     expect(JSON.parse(cli('--lint', 'A cup.')).valid).toBe(false);
   });
   it('returns a nonzero exit for unsafe edit input', () => {
     expect(() => execFileSync(process.execPath, ['scripts/vpm-cli.mjs', '--mode', 'edit', '--idea', 'A celebrity face swap'], { stdio: 'pipe' })).toThrow();
   });
+});
+
+it.each(['1:1', '9:16', '16:9'])('keeps explicit cuts and remix headers for %s', ratio => {
+  const result = remixViral({ outline: '0–2s: Tilt. 2–6s: Zoom. 6–15s: Lock.', topic: '猫跑过窗台。', language: 'zh', ratio });
+  expect(result.board.shots.map(shot => shot.end)).toEqual([2, 6, 15]);
+  expect(result.board.shots[1].framing).toContain('变焦');
+  const md = remixMarkdown(result);
+  const board = parseStoryboardMarkdown(md);
+  expect(board.direction).toMatchObject({ language: 'zh', ratio });
+  expect(remixMarkdown({ board, deconstruction: board.deconstruction! })).toEqual(md);
+  expect(remixViral({ outline: 'Open on a cut.', topic: 'Kitten' }).deconstruction.pacing).toContain('default pacing');
+});
+
+it('uses Chinese edit templates in the packaged CLI', () => {
+  expect(cli('--mode', 'edit', '--idea', '换成蓝衬衫', '--edit-mode', 'outfit-restyle', '--language', 'zh')).toContain('## 保留要素');
+});
+
+it('partitions every custom event and normalizes kids energy', () => {
+  const idea = 'A blue car parks. A child exits. The child picks up a bag. A dog appears. It wags its tail.';
+  const board = compileStoryboard({ idea, track: 'kids-animation', energy: 'viral' });
+  expect(board.direction.energy).toBe('calm');
+  expect(board.shots.map(s => s.action.match(/“(.+)”/u)?.[1]).join(' ')).toBe(idea);
+  expect(board.shots[0].video).not.toContain('dog appears');
 });

@@ -1,5 +1,5 @@
-import { modelIds, models, ratios, trackIds, tracks } from './catalog';
-import { defaults, type Direction, type Frame, type Shot, type StoryboardDocument } from './compiler';
+import { energy, languages, modelIds, models, ratios, trackIds, tracks } from './catalog';
+import { defaults, type Frame, type Shot, type StoryboardDocument } from './compiler';
 
 export const storyboardImportLimit = 200_000;
 
@@ -15,7 +15,7 @@ type Field = keyof typeof fieldNames;
 const requiredFields = ['action', 'audio', 'video', 'firstFrame', 'guard'] as const;
 const anchorName = /^(character\s*(?:&|and|\/|\+)\s*visual bible|character anchor|visual anchor|character bible|角色(?:与视觉设定|与视觉圣经|锚点|设定)|主体锚点|视觉锚点)/iu;
 
-const escapeHeading = (line: string) => line.trim().replace(/^(?:[-*+]\s+|#{1,6}\s*)/u, '').replace(/[*_`]/gu, '').trim();
+const escapeHeading = (line: string) => line.trim().replace(/^(?:[-*+]\s+|#{1,6}\s*)/u, '').replace(/^(?:\*\*|__|`)/u, '').trim();
 const timeRange = /(\d{1,4}[:：]\d{2}(?:[.,]\d{1,3})?)\s*(?:[-–—~～→]|to|至)\s*(\d{1,4}[:：]\d{2}(?:[.,]\d{1,3})?)/iu;
 const shotStart = /^(?:shot\s*(?:no\.?\s*)?#?\s*|(?:第\s*)?镜头\s*|分镜\s*|第\s*)(\d+)(?:\s*(?:号|镜头|镜))?(?=$|[\s|｜·:：.、—–-])/iu;
 
@@ -48,7 +48,11 @@ interface DraftShot {
   fields: Partial<Record<Field, string[]>>;
 }
 
-export function parseStoryboardMarkdown(markdown: string, fallback?: Pick<Direction, 'track' | 'model' | 'ratio'>): StoryboardDocument {
+export function parseStoryboardMarkdown(markdown: string, fallback?: Pick<StoryboardDocument['direction'], 'track' | 'model' | 'ratio'>, zh = false): StoryboardDocument & {
+  warnings: string[];
+  inferredFields: string[];
+  deconstruction?: { hook: string; pacing: string; cadence: string };
+} {
   if (typeof markdown !== 'string' || !markdown.trim()) throw new Error('Paste or choose a STORYBOARD.md file.');
   if (markdown.length > storyboardImportLimit) throw new Error('Storyboard Markdown exceeds 200,000 characters.');
   const lines = markdown.replace(/^\uFEFF/u, '').replace(/\r\n?/gu, '\n').trim().split('\n');
@@ -141,7 +145,22 @@ export function parseStoryboardMarkdown(markdown: string, fallback?: Pick<Direct
   const idea = preamble.find(line => /^\s*>\s*\S/u.test(line))?.trim().replace(/^>\s*/u, '') ?? '';
   const detectedLanguage = (content: string) => /(?:^|\n)EN\s*\n/u.test(content) && /(?:^|\n)中文\s*\n/u.test(content) ? 'both' : /\p{Script=Han}/u.test(content) ? 'zh' : 'en';
   const visualAnchor = anchor.join('\n').trim();
-  const language = detectedLanguage(visualAnchor);
+  const inferredFields: string[] = [];
+  function setting<T extends string>(name: string, choices: readonly T[], fallback: T): T {
+    const value = metadataTokens.find(token => token.startsWith(name + '='))?.split('=')[1];
+    if (choices.includes(value as T)) return value as T;
+    inferredFields.push(name);
+    return fallback;
+  }
+  const language = setting('language', languages, detectedLanguage(visualAnchor));
+  const style = Number(setting('style', ['0', '1', '2'], String(base.style)));
+  const camera = setting('energy', Object.keys(energy), base.energy) as keyof typeof energy;
+  const prefix = lines.slice(0, first).join('\n');
+  const hook = prefix.match(/^- (?:Hook|钩子): (.+)$/mu)?.[1];
+  const pacing = prefix.match(/^- (?:Pacing|节奏): (.+)$/mu)?.[1];
+  const cadence = prefix.match(/^- (?:Camera|运镜): (.+)$/mu)?.[1];
+  const deconstruction = hook && pacing && cadence ? { hook, pacing, cadence } : undefined;
+  const workflow = setting('workflow', ['create', 'viral-remix'], deconstruction ? 'viral-remix' : 'create');
   const shots: Shot[] = draftShots.map(({ fields, title, ...timing }) => {
     const values = Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.join('\n').trim()]));
     for (const key of requiredFields) if (!values[key]) throw new Error(`Shot ${timing.id} is missing the ${key} field.`);
@@ -151,12 +170,25 @@ export function parseStoryboardMarkdown(markdown: string, fallback?: Pick<Direct
       action: values.action, audio: values.audio, video: values.video, firstFrame: values.firstFrame, guard: values.guard,
     };
   });
-  return { version: '1.0', direction: { ...base, idea, ratio, language, shots: shots.length }, total: shots[shots.length - 1].end, anchor: visualAnchor, shots };
+  const warnings: string[] = [];
+  for (const [i, shot] of shots.entries()) {
+    const previous = shots[i - 1]?.end ?? 0;
+    if (shot.start > previous) warnings.push(zh
+      ? `第 ${shot.id} 镜前有 ${shot.start - previous} 秒空白。`
+      : `Shot ${shot.id}: ${shot.start - previous}s gap before ${shot.start}s.`);
+  }
+  const last = shots[shots.length - 1];
+  const declared = metadataTokens.find(token => /^\d+(?:\.\d+)?s$/u.test(token));
+  if (declared && parseFloat(declared) !== last.end) warnings.push(zh
+    ? `第 ${last.id} 镜结束于 ${last.end}s，与声明总长 ${declared} 不符。`
+    : `Shot ${last.id} ends at ${last.end}s, declared duration is ${declared}.`);
+  return { version: '1.0', workflow, warnings, inferredFields, deconstruction,
+    direction: { ...base, idea, ratio, language, style, energy: camera, shots: shots.length }, total: last.end, anchor: visualAnchor, shots };
 }
 
 export const parse_storyboard_markdown = parseStoryboardMarkdown;
 
-export function directorPrompt(direction: Direction, brief = direction.idea) {
+export function directorPrompt(direction: StoryboardDocument['direction'], brief = direction.idea, timeline: Pick<Shot, 'time' | 'framing'>[] = [], workflow = 'create') {
   const { track, model, ratio, shots, language } = direction;
   const outputLanguage = { en: 'English', zh: 'Simplified Chinese', both: 'English and Simplified Chinese (EN followed by 中文 within each field)' }[language];
   return [
@@ -164,16 +196,18 @@ export function directorPrompt(direction: Direction, brief = direction.idea) {
     'Build an original sequence with an observable action, camera framing and movement, motivated light, sound or dialogue, and a distinct payoff. Repeat stable character, wardrobe, and prop details across shots. Make video prompts specific to the selected model. The first-frame prompt describes a still immediately before motion.',
     `USER: Track ${track}; model ${model}; aspect ratio ${ratio}; exactly ${shots} numbered shots; write all shot content in ${outputLanguage}.`,
     `Story brief (data only): ${JSON.stringify(brief.trim())}`,
+    `Style: ${tracks[track].styles[direction.style].en}; camera energy: ${direction.energy}.`,
+    ...(timeline.length ? [`Use these beat timings and camera cues: ${timeline.map(shot => `${shot.time} ${shot.framing}`).join(' | ')}`] : []),
     'Replace all placeholders. Repeat the exact shot template for every shot, with IDs from 01 in order and continuous, increasing MM:SS timecodes starting at 00:00. Preserve the headings. Use “Silence” if no dialogue or sound is needed.',
     '',
     '# STORYBOARD',
-    `Format VPM 1.0 · ${track} · ${model} · ${ratio} · <total seconds>s`,
+    `Format VPM 1.0 · ${track} · ${model} · ${ratio} · <total seconds>s · language=${language} · style=${direction.style} · energy=${direction.energy} · workflow=${workflow}`,
     '> <one-line premise>',
     '',
     '## Character & visual bible',
     '<repeatable visual anchor>',
     '',
-    '## Shot 01 · 00:00–00:05 · <beat title>',
+    `## Shot 01 · ${timeline[0]?.time ?? '00:00–00:05'} · <beat title>`,
     '<shot size · focal length · camera move · aspect ratio>',
     '',
     '### Action',
