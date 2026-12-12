@@ -23,7 +23,7 @@ export async function copyText(text: string, message: string) {
     const copied = document.execCommand('copy');
     input.remove();
     if (previousFocus instanceof HTMLElement) previousFocus.focus();
-    announce(copied ? message : 'Clipboard unavailable. Select and copy the text manually.');
+    announce(copied ? message : document.documentElement.lang.startsWith('zh') ? '剪贴板不可用，请手动选择并复制。' : 'Clipboard unavailable. Select and copy the text manually.');
   }
 }
 
@@ -34,5 +34,5 @@ export function downloadText(filename: string, text: string, type: string) {
   link.download = filename;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  announce(`Downloaded ${filename}.`);
+  announce(document.documentElement.lang.startsWith('zh') ? `已下载 ${filename}。` : `Downloaded ${filename}.`);
 }

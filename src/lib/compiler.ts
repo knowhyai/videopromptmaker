@@ -113,14 +113,14 @@ export function parseDirection(input: Record<string, unknown>): Direction {
   if (!trackIds.includes(track as Track)) throw new Error('Choose a supported track.');
   if (!modelIds.includes(model as Model)) throw new Error('Choose a supported model.');
   const direction = { ...defaults(track as Track, model as Model), ...input } as Direction;
-  if (typeof direction.idea !== 'string' || !direction.idea.trim() || direction.idea.length > 600) throw new Error('Enter an idea between 1 and 600 characters.');
+  if (typeof direction.idea !== 'string' || !direction.idea.trim() || Array.from(direction.idea).length > 600) throw new Error('Enter an idea between 1 and 600 characters.');
   if (![3, 5, 8].includes(direction.shots)) throw new Error('Choose 3, 5, or 8 shots.');
   if (!ratios.includes(direction.ratio)) throw new Error('Choose a supported aspect ratio.');
   if (!Number.isInteger(direction.style) || direction.style < 0 || direction.style >= tracks[direction.track].styles.length) throw new Error('Choose a valid style for the track.');
   if (!Object.hasOwn(energy, direction.energy)) throw new Error('Choose a supported camera energy.');
   if (!languages.includes(direction.language)) throw new Error('Choose English, Chinese, or both.');
   const { idea, shots, ratio, style, energy: camera, language } = direction;
-  return { track: track as Track, model: model as Model, idea: idea.trim().replace(/\s+/gu, ' '), shots, ratio, style, energy: camera, language };
+  return { track: track as Track, model: model as Model, idea: idea.trim().replace(/\s+/gu, ' '), shots, ratio, style, energy: track === 'kids-animation' && camera === 'viral' ? 'calm' : camera, language };
 }
 
 function timecode(seconds: number) {
@@ -197,9 +197,10 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
   const profile = notes[track];
   const starter = structure ? undefined : selected.starters.find(preset => Object.values(preset.idea).includes(idea));
   const voice = starter && starterVoice[starter.label];
-  const total = durations[shots];
+  const total = structure?.boundaries[3] ?? durations[shots];
   const openingDuration = ['faceless', 'shorts-script', 'pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad'].includes(track) ? 3 : total / shots;
-  const segments = idea.split(/(?:[。！？!?；;]+|(?<=\.)\s+|，|,\s+|\s+then\s+|然后|随后)/iu).map(segment => segment.trim()).filter(Boolean);
+  const segments = idea.split(/(?<=[。！？!?；;，,])|(?<=\.)(?=\s)/u).filter(Boolean);
+  const subject = segments[0].replace(/[。.!?！？,，]$/u, '').replace(/\s+(?:parks|walks|runs|enters|exits|appears|opens|falls|sees|picks)\b.*$/iu, '') || segments[0];
   const anchor = localized(language, lang => [
     starter?.anchor[lang] ?? `${profile.anchor[lang]} ${lang === 'zh' ? '故事设定' : 'Premise'}: “${idea}”`,
     selected.styles[style][lang], selected.lock[lang], profile.light[lang], ratio,
@@ -217,11 +218,13 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
     const time = `${timecode(start)}–${timecode(end)}`;
     const act = phase < 2 ? 0 : phase < 6 ? 1 : 2;
     const frame = profile.frames[phase];
-    const motion = structure?.motions[act] ?? movements[track === 'kids-animation' && direction.energy === 'viral' ? 'calm' : direction.energy][act];
+    const motion = structure?.motions[act] ?? movements[direction.energy][act];
     const lens = frame === 'pov' ? 28 : frame === 'close' ? 85 : frame === 'wide' ? 24 : frame === 'two' ? 50 : 35;
     const framing = (lang: Language) => `${frames[frame][lang]} · ${lens}mm · ${motion[lang]} · ${ratio}`;
     const subjectBeat = (lang: Language) => {
-      const segment = segments[Math.round((segments.length - 1) * index / (shots - 1))] ?? idea;
+      const from = Math.floor(index * segments.length / shots);
+      const until = Math.max(from + 1, Math.floor((index + 1) * segments.length / shots));
+      const segment = segments.slice(from, until).join('').trim();
       return starter?.scenes[act][lang] ?? `“${segment}”`;
     };
     const coreBeat = phase === 0 || phase === 4 || phase === 7;
@@ -236,8 +239,8 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
       return line ? `${profile.cues[act][lang]} ${spoken[lang]}: ${line}` : profile.cues[act][lang];
     };
     const firstFrame = localized(language, lang => lang === 'zh'
-      ? `静态开场帧，${frames[frame].zh}，${ratio}，${selected.styles[style].zh}。${starter?.anchor.zh ?? idea}。${profile.light.zh} 镜头动作参考：${subjectBeat('zh')}。定格在本动作开始前，保持主体和道具清晰；无字幕。`
-      : `Still opening frame. ${frames[frame].en}, ${ratio}, ${selected.styles[style].en}. ${starter?.anchor.en ?? idea}. ${profile.light.en} Upcoming beat: ${subjectBeat('en')} Freeze the instant just before it begins, with clean subject and prop separation and no captions.`);
+      ? `静态开场帧，${frames[frame].zh}，${ratio}，${selected.styles[style].zh}。${starter?.anchor.zh ?? subject}。${profile.light.zh} 镜头动作参考：${subjectBeat('zh')}。定格在本动作开始前，保持主体和道具清晰；无字幕。`
+      : `Still opening frame. ${frames[frame].en}, ${ratio}, ${selected.styles[style].en}. ${starter?.anchor.en ?? subject}. ${profile.light.en} Upcoming beat: ${subjectBeat('en')} Freeze the instant just before it begins, with clean subject and prop separation and no captions.`);
     return {
       id, start, end, time, frame,
       title: language === 'both' ? `${phases[phase].en} / ${phases[phase].zh}` : phases[phase][language],
@@ -245,7 +248,7 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
       action: localized(language, action),
       audio: localized(language, audio),
       video: localized(language, lang => adapters[model]({
-        anchor: `A1 · ${starter?.anchor[lang] ?? `“${idea}” ${profile.anchor[lang]}`} · ${selected.styles[style][lang]}`,
+        anchor: `A1 · ${starter?.anchor[lang] ?? `“${subject}” ${profile.anchor[lang]}`} · ${selected.styles[style][lang]}`,
         action: action(lang), framing: framing(lang), light: profile.light[lang], audio: audio(lang),
         guard: guardFor(lang), timing: `${id} · ${time}`,
         continuity: lang === 'zh' ? 'A1 延续同一外观和屏幕方向；用本镜头尾帧衔接下一镜头。' : 'Carry A1 and screen direction through the cut; use the ending frame to align the next shot.',
@@ -253,7 +256,7 @@ export function compileStoryboard(input: Record<string, unknown>, structure?: St
       firstFrame, guard,
     };
   });
-  return { version: '1.0', direction, total, anchor, shots: timeline };
+  return { version: '1.0', workflow: structure ? 'viral-remix' : 'create', direction, total, anchor, shots: timeline };
 }
 
 export type Storyboard = ReturnType<typeof compileStoryboard>;
@@ -274,15 +277,17 @@ export function shotMarkdown(shot: Shot) {
 export function storyboardMarkdown(storyboard: StoryboardDocument) {
   const { direction, total, shots, anchor, version } = storyboard;
   return [
-    '# STORYBOARD', `Format VPM ${version} · ${tracks[direction.track].label} · ${models[direction.model].name} · ${direction.ratio} · ${total}s\n\n> ${direction.idea}`,
+    '# STORYBOARD', `Format VPM ${version} · ${tracks[direction.track].label} · ${models[direction.model].name} · ${direction.ratio} · ${total}s · language=${direction.language} · style=${direction.style} · energy=${direction.energy} · workflow=${storyboard.workflow}\n\n> ${direction.idea}`,
     '## Character & visual bible', anchor, ...shots.map(shotMarkdown),
   ].join('\n\n') + '\n';
 }
 
 export function lintPrompt(prompt: string) {
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 6000) throw new Error('Enter a prompt between 1 and 6000 characters.');
+  if (typeof prompt !== 'string' || !prompt.trim() || Array.from(prompt).length > 6000) throw new Error('Enter a prompt between 1 and 6000 characters.');
   const findings: { code: string; recommendation: string }[] = [];
-  if (prompt.trim().length < 35) findings.push({ code: 'thin-action', recommendation: 'Name a visible subject, an observable action, and what changes before the cut.' });
+  const han = prompt.match(/\p{Script=Han}/gu)?.length ?? 0;
+  const visibleAction = /落|走|跑|跳|拿|转|滑|移|升|降|抬|开|关|推|拉|摇|挥|拾|飞|滚|倒|穿过|出现|展开/u.test(prompt);
+  if (prompt.trim().length < 35 && !(han >= 12 && visibleAction)) findings.push({ code: 'thin-action', recommendation: 'Name a visible subject, an observable action, and what changes before the cut.' });
   if (!/\b(camera|close.up|wide shot|pan|dolly|tracking|locked.frame|medium shot|overhead|lens|\d+\s*mm)\b|机位|镜头|运镜|特写|俯拍|全景|跟拍|景别/iu.test(prompt)) findings.push({ code: 'missing-framing', recommendation: 'Name a shot size or camera move, such as a locked overhead frame.' });
   if (!/\b(light\w*|shadow\w*|sidelight\w*|daylight|sunlight|backlit|overcast|rim|sunlit)\b|光|阴影/iu.test(prompt)) findings.push({ code: 'missing-light', recommendation: 'Give the scene a stable light source and direction.' });
   if (/\b(static|locked.off|locked camera)\b.{0,50}\b(whip.pan|handheld shake)\b|固定机位.{0,30}(甩镜|手持晃动)/isu.test(prompt)) findings.push({ code: 'camera-conflict', recommendation: 'Choose one camera instruction or separate the two moves into timed beats.' });

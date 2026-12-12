@@ -33,7 +33,7 @@ export const editSamples: Record<EditMode, string> = {
 const labels: Record<string, string> = {
   'Director studio': '导演台', 'Studio workflow': '创作流程', 'Not sure?': '从哪开始？', '3-step guide': '三问引导',
   '1. Goal / Workflow': '1. 想做什么', '2. Content Vibe': '2. 什么氛围', '3. Target Model': '3. 用什么模型',
-  'Apply direction': '应用建议', 'Creator track': '创作赛道', 'Direction': '导演设置', 'Model': '生成模型',
+  'Apply direction': '应用导演方向', 'Creator track': '创作赛道', 'Direction': '导演设置', 'Model': '生成模型',
   'Your video idea': '你的视频创意', 'Story starters': '灵感示例', 'Reference beat outline': '参考视频节奏提纲',
   'Remix starters': '拆解示例', 'Your New Topic': '你的新题材', 'Edit mode': '编辑方式', 'What should change?': '想改哪里？',
   'Compile edit': '生成编辑提示词', 'Compile remix': '生成改编分镜', 'Compile storyboard': '生成分镜', 'Shot settings': '镜头设置',
@@ -67,6 +67,10 @@ const labels: Record<string, string> = {
   'Timecodes must use MM:SS with seconds below 60.': '时间码请用 MM:SS 格式，秒数须小于 60。',
   'Storyboard Markdown exceeds 200,000 characters.': '分镜 Markdown 超过 20 万字符。',
   'A storyboard can contain up to 100 shots.': '一份分镜最多包含 100 个镜头。',
+  'Tilt': '俯仰', 'Zoom': '变焦', 'Lock': '固定机位',
+  'steady eye-level viewpoint': '稳定平视主观镜头', 'brief motivated head turn': '短促有动机的转头', 'settled gaze hold': '停留在稳定视线',
+  'locked frame': '固定机位', 'measured arc at subject level': '在主体高度平稳弧形移动', 'slow reveal pullback': '缓慢后拉揭示',
+  'quick push-in and settle': '快速推进后稳定', 'fixed camera, short inter-shot cuts': '固定机位，镜头之间快切', 'locked payoff hold': '固定机位停留结果',
   'Subjective cold open': '主观视角直接开场', 'Detail before context': '先看细节，再交代场景',
   'Visual question': '画面设问', 'Visual contradiction': '开场反差', 'Immediate action': '动作开场',
   'Eye-level open → glance → hold': '平视开场 → 转头 → 停留',
@@ -89,9 +93,11 @@ export function shotSummary(zh: boolean, duration: number, count: number) {
 
 export function remixChips({ hook, pacing, cadence }: { hook: string; pacing: string; cadence: string }, zh: boolean) {
   const t = ui(zh);
-  const timing = zh ? pacing.replace(/(\d+)s (hook|build|payoff)/gu, (_, seconds, beat: 'hook' | 'build' | 'payoff') =>
+  const timing = zh ? pacing.replace(' (default pacing applied)', '（已应用默认节奏）').replace(/(\d+)s (hook|build|payoff)/gu, (_, seconds, beat: 'hook' | 'build' | 'payoff') =>
     `${seconds} 秒 ${{ hook: '开场', build: '铺垫', payoff: '结果' }[beat]}`) : pacing;
-  return [`0–3s · ${t(hook)}`, timing, t(cadence)];
+  const opening = pacing.match(/^\d+/u)?.[0];
+  const title = opening && !hook.startsWith('0–') ? `0–${opening}${zh ? ' 秒' : 's'} · ${t(hook)}` : t(hook);
+  return [title, timing, t(cadence).split(' → ').map(t).join(' → ')];
 }
 
 export function importErrorLabel(message: string, zh: boolean) {

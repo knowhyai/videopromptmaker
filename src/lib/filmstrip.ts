@@ -54,7 +54,7 @@ export function starterLabel(track: Track, index: number, zh = false) {
   return (zh ? chineseSceneLabels : sceneLabels)[track][index][0];
 }
 
-function starterIndex({ direction }: StoryboardDocument) {
+export function starterIndex({ direction }: StoryboardDocument) {
   return tracks[direction.track].starters.findIndex(({ idea }) => idea.en === direction.idea || idea.zh === direction.idea);
 }
 

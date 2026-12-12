@@ -58,7 +58,7 @@ const groups = [
     <div class="text-grid">
       <div><h3><code>list_video_tracks</code></h3><p>{word('Returns the track IDs, available styles, and corresponding tools.', '返回赛道 ID、可用风格和对应工具。')}</p></div>
       {trackIds.filter(id => id !== 'cinematic').map(id => <div><h3><code>{trackTools[id]}</code></h3><p>{zh ? trackDescriptions[id].description : tracks[id].description} {word("Pass an", "传入")} <code>idea</code>{word(" and optionally a model or direction settings.", "，也可以指定模型或导演设置。")}</p></div>)}
-      <div><h3><code>clarify_video_brief</code></h3><p>{zh ? <>可传入 <code>idea</code>，获取三道导演引导问题或可直接使用的工具调用。</> : <>Pass an optional <code>idea</code> to get three direction questions or an exact tool call.</>}</p></div>
+      <div><h3><code>clarify_video_brief</code></h3><p>{zh ? <>可传入 <code>idea</code>，获取缺失内容或导演方向的问题或可直接使用的工具调用。</> : <>Pass an optional <code>idea</code> to get questions about missing content or direction or an exact tool call.</>}</p></div>
       <div><h3><code>deconstruct_and_remix_viral</code></h3><p>{zh ? <>传入参考节奏 <code>outline</code> 和原创题材 <code>topic</code>，生成三个镜头。</> : <>Pass a reference <code>outline</code> and an original <code>topic</code> to compile three shots.</>}</p></div>
       <div><h3><code>compile_subject_scene_edit</code></h3><p>{zh ? <>传入编辑要求 <code>idea</code> 与编辑模式 <code>editMode</code>，指定外观、场景或虚拟口播的变化。</> : <>Pass an edit <code>idea</code> and <code>editMode</code> for controlled appearance, scene, or virtual presenter changes.</>}</p></div>
       <div><h3><code>adapt_prompt_for_model</code></h3><p>{zh ? <>传入创意 <code>idea</code> 和模型 <code>model</code>，也可以选择赛道、镜头数、画幅、风格、运镜节奏与语言。</> : <>Pass an <code>idea</code> and <code>model</code>. Optional settings include track, shot count, ratio, style index, energy, and language.</>}</p></div>
@@ -86,7 +86,7 @@ const groups = [
     const samples: Record<string, unknown> = {
       clarify_video_brief: { idea: word('A short video about a rainy night', '关于雨夜的一支短片') },
       deconstruct_and_remix_viral: { outline: zh ? chineseRemixStarters[0].outline : remixStarters[0].outline, topic: zh ? chineseRemixStarters[0].topic : remixStarters[0].topic, track: 'pov-first-person', model: 'seedance', ...(zh ? { language: 'zh' } : {}) },
-      compile_subject_scene_edit: { idea: zh ? editSamples['prop-product-swap'] : editModes['prop-product-swap'].sample, editMode: 'prop-product-swap', model: 'kling' },
+      compile_subject_scene_edit: { idea: zh ? editSamples['prop-product-swap'] : editModes['prop-product-swap'].sample, editMode: 'prop-product-swap', model: 'kling', language: zh ? 'zh' : 'en' },
       lint_video_prompt: { prompt: word('A locked overhead camera frames a brass key falling across a book in warm window light.', '固定俯拍镜头对准书页，一把黄铜钥匙落到暖色窗光里。') },
     };
     const sample = track ? { idea: tracks[track].starters[0].idea[zh ? 'zh' : 'en'], ...(zh ? { language: 'zh' } : {}), model: track === 'cinematic' ? 'veo' : 'seedance', shots: 3 } : samples[tool.value] ?? {};

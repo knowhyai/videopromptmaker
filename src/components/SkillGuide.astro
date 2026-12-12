@@ -22,16 +22,17 @@ const chineseExample = [
     <section>
       <h2>{word('Install and run locally', '安装并在本机运行')}</h2>
       <CodeBlock id="install-skill" title={word('Install the skill', '安装 Skill')} code="npx skills add knowhyai/videopromptmaker" />
-      <CodeBlock id="compile-skill" title={word('Compile Markdown', '生成 Markdown 分镜')} code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+      <p>{word('First cd into the installed videopromptmaker Skill directory. Review stdout before saving. Edit templates support en or zh.', '先用 cd 进入已安装的 videopromptmaker Skill 目录。先检查终端输出，再保存。编辑模板支持 en 或 zh。')}</p>
+      <CodeBlock id="compile-skill" title={word('Compile Markdown', '生成 Markdown 分镜')} code={`node scripts/vpm-cli.mjs \\
   --track anime-drama --model seedance \\
   --idea "${word("A courier finds a letter from tomorrow.", "邮差收到一封来自明天的信。")}"${zh ? " --language zh" : ""} \\
-  --shots 3 --format md > STORYBOARD.md`} />
-      <CodeBlock id="lint-skill" title={word('Lint a prompt', '检查提示词')} code={`node skills/videopromptmaker/scripts/vpm-cli.mjs \\
+  --shots 3 --format md`} />
+      <CodeBlock id="lint-skill" title={word('Lint a prompt', '检查提示词')} code={`node scripts/vpm-cli.mjs \\
   --lint "A locked overhead camera observes a brass key in warm sidelight."`} />
       <details>
         <summary>{word('Remix, edit and clarify examples', '爆款拆解、场景编辑与引导示例')}</summary>
         <CodeBlock id="remix-skill" title={word('Remix a reference outline', '拆解参考节奏')} code={'node scripts/vpm-cli.mjs --mode remix --outline "Hook, quick cuts, then a held reveal." --topic "An astronaut finds frost on a seed capsule." --track pov-first-person --format json'} />
-        <CodeBlock id="edit-skill" title={word('Direct a scene edit', '编排场景编辑')} code={'node scripts/vpm-cli.mjs --mode edit --edit-mode background-relight --idea "Place the original subject in a violet dusk studio."'} />
+        <CodeBlock id="edit-skill" title={word('Direct a scene edit', '编排场景编辑')} code={zh ? 'node scripts/vpm-cli.mjs --mode edit --language zh --edit-mode background-relight --idea "把主体放在紫色暮光影棚中。"' : 'node scripts/vpm-cli.mjs --mode edit --edit-mode background-relight --idea "Place the original subject in a violet dusk studio."'} />
         <CodeBlock id="clarify-skill" title={word('Get direction questions', '获取导演引导问题')} code={'node scripts/vpm-cli.mjs --clarify --idea "A short video"'} />
       </details>
       <p>{zh ? <>需要 Node.js 18 或以上版本，支持离线运行。进入已安装的 Skill 文件夹，执行 <code>node scripts/vpm-cli.mjs</code>。运行 <code>--help</code> 可查看所支持的赛道、模型、风格与语言选项。</> : <>Requires Node.js 18 or later and works offline. From the installed skill folder, use <code>node scripts/vpm-cli.mjs</code>. Run <code>--help</code> for supported track, model, style, and language options.</>}</p>

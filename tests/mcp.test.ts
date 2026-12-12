@@ -70,7 +70,7 @@ describe('MCP over HTTP', () => {
   });
   it('returns a callable plan from the Socratic tool', async () => {
     const intake = JSON.parse((await call('clarify_video_brief', {})).content[0].text);
-    expect(intake.questions.map((question: { id: string }) => question.id)).toEqual(['workflow', 'vibe', 'model']);
+    expect(intake.questions.map((question: { id: string }) => question.id)).toEqual(['idea']);
     const plan = JSON.parse((await call('clarify_video_brief', { idea: 'POV: An astronaut catches a drifting bolt. Use Kling.' })).content[0].text);
     expect(plan.status).toBe('ready');
     const result = await call(plan.plan.tool, plan.plan.arguments);
@@ -120,4 +120,29 @@ describe('MCP over HTTP', () => {
     const batch = await post([{ jsonrpc: '2.0', method: 'notifications/initialized' }, { jsonrpc: '2.0', method: 'ping', id: 'a' }]);
     expect(await batch.json()).toEqual([{ jsonrpc: '2.0', id: 'a', result: {} }]);
   });
+});
+
+it.each([
+  ['用可灵拍商品广告', 'product-ad', 'kling'], ['用即梦拍 POV', 'pov-first-person', 'seedance'],
+  ['万相 anime-drama', 'anime-drama', 'wan'], ['可灵 product-ad', 'product-ad', 'kling'],
+])('routes %s before vibe', async (idea, track, model) => {
+  const intake = JSON.parse((await call('clarify_video_brief', { idea, vibe: 'fast' })).content[0].text);
+  expect(JSON.parse((await call(intake.plan.tool, intake.plan.arguments)).content[0].text).direction).toMatchObject({ track, model, language: 'zh' });
+});
+it('asks only for missing content without a sample plan', async () => {
+  for (const [args, id] of [[{ idea: '' }, 'idea'], [{ workflow: 'viral-remix', topic: 'A cat', outline: '' }, 'outline']]) {
+    const value = JSON.parse((await call('clarify_video_brief', args)).content[0].text);
+    expect(value.questions).toMatchObject([{ id }]);
+    expect(value.plan).toBeUndefined();
+  }
+});
+it('accepts 600 code points, names invalid fields and uses Chinese edits', async () => {
+  const idea = 'a'.repeat(599) + '🌙';
+  expect((await call(trackTools.faceless, { idea })).isError).toBeUndefined();
+  expect((await call(trackTools.faceless, { idea: idea + 'x' })).content[0].text).toMatch(/idea.*600/u);
+  expect((await rpc('tools/call', { name: trackTools.faceless })).error.message).toContain('idea');
+  expect((await call('compile_subject_scene_edit', { editMode: 'outfit-restyle', idea: '替换蓝衬衫', language: 'zh' })).content[0].text).toContain('修改要求');
+});
+it.each(['固定俯拍镜头对准书页，一把黄铜钥匙落到暖色窗光里。', 'A locked overhead camera frames a brass key falling across a book in warm window light.'])('accepts lint example %s', async prompt => {
+  expect(JSON.parse((await call('lint_video_prompt', { prompt })).content[0].text)).toEqual({ valid: true, findings: [] });
 });

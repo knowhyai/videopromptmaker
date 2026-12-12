@@ -29,6 +29,10 @@ const guide = clarifyVideoBrief({ workflow, model, idea: direction.idea }).direc
 const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-figure', 'kids-animation', 'cinematic', 'pov-first-person', 'talking-pets', 'mystery-horror', 'product-ad'];
 ---
 <section class="shell studio" id="studio" data-studio data-track={track} data-model={model} data-workflow={workflow} data-locale={zh ? 'zh' : 'en'} aria-label={t('Director studio')}>
+  <div class="import-state panel" hidden>
+    <span>{zh ? '正在查看导入的分镜。返回原草稿后可调整模型与参数。' : 'Viewing an imported board. Return to your original draft to change models or settings.'}</span>
+    <button type="button" class="compile" data-return-draft>{zh ? '返回原草稿' : 'Return to original draft'}</button>
+  </div>
   <div class="studio-controls">
     <div class="workflow-switch" role="group" aria-label={t('Studio workflow')}>
       {workflowIds.map(id => <button class="workflow-tab" type="button" data-workflow-id={id} aria-pressed={workflow === id}>{zh ? workflowNames[id] : workflows[id].label}</button>)}
@@ -39,7 +43,7 @@ const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-
     <div><label for="guide-workflow">{t('1. Goal / Workflow')}</label><select id="guide-workflow">{workflowIds.map(id => <option value={id} selected={id === guide.workflow}>{zh ? workflowNames[id] : workflows[id].label}</option>)}</select></div>
     <div><label for="guide-vibe">{t('2. Content Vibe')}</label><select id="guide-vibe">{vibeIds.map(id => <option value={id} selected={id === guide.vibe}>{zh ? vibeNames[id] : vibes[id]}</option>)}</select></div>
     <div><label for="guide-model">{t('3. Target Model')}</label><select id="guide-model">{modelIds.map(id => <option value={id} selected={id === guide.model}>{zh ? modelNames[id] : models[id].label}</option>)}</select></div>
-    <button type="submit" class="compile">Apply direction <Icon name="arrow" /></button>
+    <button type="submit" class="compile">{t('Apply direction')} <Icon name="arrow" /></button>
   </form>
   <div class="track-strip" role="group" aria-label={t('Creator track')} hidden={workflow === 'scene-edit'}>
     {trackOrder.map(id => <button class="track-tab" type="button" data-track-id={id} aria-pressed={id === track}><Icon name={tracks[id].icon} /><span>{zh ? trackNames[id] : tracks[id].short}</span></button>)}
@@ -57,7 +61,7 @@ const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-
       </fieldset>
       <div class="idea-group" data-controls="create" hidden={workflow !== 'create'}>
         <label for="idea">{t('Your video idea')}</label>
-        <textarea id="idea" name="idea" rows="2" maxlength="600" required>{direction.idea}</textarea>
+        <textarea id="idea" name="idea" rows="2" required>{direction.idea}</textarea>
         <div class="starters" aria-label={t('Story starters')} role="group">
           {tracks[track].starters.map((_, index) => (
             <button class="starter" type="button" data-starter={index} aria-pressed={index === 0}>
@@ -69,27 +73,27 @@ const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-
       </div>
       <div class="idea-group remix-input" data-controls="viral-remix" hidden={workflow !== 'viral-remix'}>
         <label for="remix-outline">{t('Reference beat outline')}</label>
-        <textarea id="remix-outline" rows="3" maxlength="4000">{remixStarter.outline}</textarea>
+        <textarea id="remix-outline" rows="3">{remixStarter.outline}</textarea>
         <div class="starters" aria-label={t('Remix starters')} role="group">
           {startingRemixes.map((starter, index) => <button class="starter" type="button" data-remix-starter={index} aria-pressed={index === 0}><img src={`${starter.art}-0.svg`} width="64" height="36" alt="" /><span>{starter.label}</span></button>)}
         </div>
         <label for="remix-topic">{t('Your New Topic')}</label>
-        <textarea id="remix-topic" rows="2" maxlength="600">{remixStarter.topic}</textarea>
+        <textarea id="remix-topic" rows="2">{remixStarter.topic}</textarea>
       </div>
       <div class="idea-group edit-input" data-controls="scene-edit" hidden={workflow !== 'scene-edit'}>
         <label for="edit-mode">{t('Edit mode')}</label>
         <select id="edit-mode">{editModeIds.map(id => <option value={id}>{zh ? editNames[id] : editModes[id].label}</option>)}</select>
         <label for="edit-brief">{t('What should change?')}</label>
-        <textarea id="edit-brief" rows="3" maxlength="600">{editSample}</textarea>
+        <textarea id="edit-brief" rows="3">{editSample}</textarea>
       </div>
       <button class="compile studio-compile" type="submit"><span data-compile-label>{t(workflow === 'scene-edit' ? 'Compile edit' : workflow === 'viral-remix' ? 'Compile remix' : 'Compile storyboard')}</span> <Icon name="arrow" /></button>
-      <details class="shot-settings" hidden={workflow !== 'create'}>
+      <details class="shot-settings" hidden={workflow === 'scene-edit'}>
         <summary>{t('Shot settings')}</summary>
         <div class="select-grid">
           <div><label for="ratio">{t('Aspect ratio')}</label><select name="ratio" id="ratio">{ratios.map(ratio => <option selected={direction.ratio === ratio}>{ratio}</option>)}</select></div>
-          <div><label for="shots">{t('Duration')}</label><select name="shots" id="shots">{Object.entries(durations).map(([count, length]) => <option value={count} selected={direction.shots === Number(count)}>{shotSummary(zh, length, Number(count))}</option>)}</select></div>
+          <div data-create-only hidden={workflow !== 'create'}><label for="shots">{t('Duration')}</label><select name="shots" id="shots">{Object.entries(durations).map(([count, length]) => <option value={count} selected={direction.shots === Number(count)}>{shotSummary(zh, length, Number(count))}</option>)}</select></div>
           <div><label for="style">{t('Visual style')}</label><select name="style" id="style">{tracks[track].styles.map((style, index) => <option value={index}>{style[zh ? 'zh' : 'en']}</option>)}</select></div>
-          <div><label for="energy">{t('Camera energy')}</label><select name="energy" id="energy">{Object.entries(energy).map(([key, label]) => <option value={key} selected={direction.energy === key}>{label[zh ? 'zh' : 'en']}</option>)}</select></div>
+          <div data-create-only hidden={workflow !== 'create'}><label for="energy">{t('Camera energy')}</label><select name="energy" id="energy">{Object.entries(energy).map(([key, label]) => <option value={key} disabled={key === 'viral' && track === 'kids-animation'} selected={direction.energy === key}>{label[zh ? 'zh' : 'en']}</option>)}</select></div>
           <div><label for="language">{t('Prompt language')}</label><select name="language" id="language"><option value="en" selected={!zh}>English</option><option value="zh" selected={zh}>中文</option><option value="both">EN + 中文</option></select></div>
         </div>
       </details>
@@ -98,8 +102,8 @@ const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-
     <section class="output panel" aria-labelledby="output-title">
       <div class="panel-heading output-heading">
         <div class="output-title"><h2 id="output-title" tabindex="-1">{t(workflow === 'scene-edit' ? 'Edit preview' : remix ? 'Remixed storyboard' : 'Storyboard')}</h2><span class="output-meta">{workflow === 'scene-edit' ? '' : `${shotSummary(zh, board.total, board.shots.length)}${remix && !remixArt(board) ? ` · ${t('Framing refs')}` : ''}`}</span></div>
+        <button type="button" class="import-trigger" hidden={workflow === 'scene-edit'} data-import-open aria-haspopup="dialog">{t('Import STORYBOARD.md')}</button>
         <div class="output-actions" hidden={workflow === 'scene-edit'}>
-          <button type="button" class="import-trigger" data-import-open aria-haspopup="dialog">{t('Import STORYBOARD.md')}</button>
           <details class="export">
           <summary>{t('Export')}</summary>
           <div class="export-bar" aria-label={t('Export storyboard')} role="group">
@@ -113,8 +117,10 @@ const trackOrder: Track[] = ['anime-drama', 'faceless', 'shorts-script', 'stick-
         </div>
         <button class="edit-copy" type="button" data-copy-edit hidden={workflow !== 'scene-edit'}><Icon name="copy" /> {t('Copy edit')}</button>
       </div>
+      <p data-board-note role="status" hidden></p>
       <div class="platform-launch" hidden={workflow === 'scene-edit'}>
         <a href={launch.url} target="_blank" rel={launch.rel} data-platform-launch title={t('Opening prompt')}><span data-platform-label>{launch.label}</span><Icon name="external" /></a>
+        <span data-wan-note hidden={model !== 'wan'}>{zh ? '兼容 Gen-4 提示词格式，链接打开 Wan。' : 'Gen-4 prompt format supported. This link opens Wan.'}</span>
         <span data-platform-disclosure hidden={!launch.disclosure}>{launch.disclosure}</span>
       </div>
       <div class="filmstrip" hidden={workflow === 'scene-edit'}>

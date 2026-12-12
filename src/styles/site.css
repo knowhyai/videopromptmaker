@@ -292,3 +292,12 @@
     .platform-launch { padding-inline: 8px; }
   }
 }
+
+.import-state:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
+[data-board-note] { padding-inline: 12px; overflow-wrap: anywhere; }
+.studio [inert] { opacity: .55; }
+.platform-launch a { white-space: normal; }
+@media (max-width: 760px) {
+  .shot:has(details[open]) { grid-column: 1 / -1; }
+  .shot:has(details[open]) :is(p, dt, dd, pre, summary) { font-size: max(14px, .9rem); }
+}

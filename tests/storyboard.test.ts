@@ -85,16 +85,16 @@ describe('STORYBOARD.md import', () => {
 describe('platform destinations', () => {
   it.each(modelIds)('uses HTTPS and no sponsored attribute for the %s official link', model => {
     for (const locale of ['en', 'zh'] as const) {
-      const link = resolvePlatformLink(platformLinks[model], locale);
+      const link = resolvePlatformLink({ ...platformLinks[model], affiliateUrl: undefined, isSponsored: false }, locale);
       expect(new URL(link.url).protocol).toBe('https:');
-      expect(link.label).toMatch(locale === 'en' ? /^Copy & open /u : /^复制并/u);
+      expect(link.label).toMatch(locale === 'en' ? /^Copy Shot 1 & open /u : /^复制首镜并/u);
       expect(link.rel).toBe('noopener noreferrer');
       expect(link.disclosure).toBe('');
     }
   });
   it('localizes Seedance destinations and label', () => {
-    expect(resolvePlatformLink(platformLinks.seedance, 'en').url).toBe('https://dreamina.capcut.com/');
-    expect(resolvePlatformLink(platformLinks.seedance, 'zh')).toMatchObject({ url: 'https://jimeng.jianying.com/', label: '复制并去即梦生成' });
+    expect(resolvePlatformLink({ ...platformLinks.seedance, affiliateUrl: undefined }, 'en').url).toBe('https://dreamina.capcut.com/');
+    expect(resolvePlatformLink({ ...platformLinks.seedance, affiliateUrl: undefined }, 'zh')).toMatchObject({ url: 'https://jimeng.jianying.com/', label: '复制首镜并打开 即梦' });
   });
   it('marks referral overrides and explicitly sponsored official links', () => {
     const affiliateUrl = 'https://dreamina.capcut.com/?ref=example';
@@ -102,4 +102,16 @@ describe('platform destinations', () => {
     expect(resolvePlatformLink({ ...platformLinks.kling, isSponsored: true }, 'zh').disclosure).toContain('佣金');
     expect(() => resolvePlatformLink({ ...platformLinks.kling, affiliateUrl: 'javascript:alert(1)' }, 'en')).toThrow(/HTTPS/u);
   });
+});
+
+it('preserves explicit metadata and title punctuation, warning about timing without rejecting the file', () => {
+  const board = compileStoryboard({ idea: '雨夜', language: 'en', energy: 'dynamic', style: 2 });
+  board.shots[0].title = '雨_夜';
+  const md = storyboardMarkdown(board);
+  const parsed = parseStoryboardMarkdown(md.replace('15s', '25s').replace('00:00', '00:02').replace('00:05–', '00:06–'));
+  expect(parsed.direction).toEqual(board.direction);
+  expect(parsed.inferredFields).toEqual([]);
+  expect(parsed.shots[0].title).toBe('雨_夜');
+  expect(parsed.warnings.map(w => w.slice(0, 7))).toEqual(['Shot 01', 'Shot 02', 'Shot 03']);
+  expect(parseStoryboardMarkdown(md.replace(/ · language=.*/u, '')).inferredFields).toContain('language');
 });

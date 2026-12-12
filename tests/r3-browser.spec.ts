@@ -128,8 +128,8 @@ test('R3 desktop pastes a storyboard, copies shots, re-exports JSON and opens th
 
   await page.locator('.export summary').click();
   const expected = resolvePlatformLink(platformLinks.seedance, 'zh');
-  const link = page.getByRole('link', { name: '复制并去即梦生成' });
-  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  const link = page.getByRole('link', { name: expected.label });
+  await expect(link).toHaveAttribute('rel', expected.rel);
   await context.route(expected.url, route => route.fulfill({ body: 'Test destination' }));
   const popupPromise = context.waitForEvent('page');
   await link.click();

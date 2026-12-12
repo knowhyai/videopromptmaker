@@ -305,14 +305,14 @@ function parseDirection(input) {
   if (!trackIds.includes(track)) throw new Error("Choose a supported track.");
   if (!modelIds.includes(model)) throw new Error("Choose a supported model.");
   const direction = { ...defaults(track, model), ...input };
-  if (typeof direction.idea !== "string" || !direction.idea.trim() || direction.idea.length > 600) throw new Error("Enter an idea between 1 and 600 characters.");
+  if (typeof direction.idea !== "string" || !direction.idea.trim() || Array.from(direction.idea).length > 600) throw new Error("Enter an idea between 1 and 600 characters.");
   if (![3, 5, 8].includes(direction.shots)) throw new Error("Choose 3, 5, or 8 shots.");
   if (!ratios.includes(direction.ratio)) throw new Error("Choose a supported aspect ratio.");
   if (!Number.isInteger(direction.style) || direction.style < 0 || direction.style >= tracks[direction.track].styles.length) throw new Error("Choose a valid style for the track.");
   if (!Object.hasOwn(energy, direction.energy)) throw new Error("Choose a supported camera energy.");
   if (!languages.includes(direction.language)) throw new Error("Choose English, Chinese, or both.");
   const { idea, shots, ratio, style, energy: camera, language } = direction;
-  return { track, model, idea: idea.trim().replace(/\s+/gu, " "), shots, ratio, style, energy: camera, language };
+  return { track, model, idea: idea.trim().replace(/\s+/gu, " "), shots, ratio, style, energy: track === "kids-animation" && camera === "viral" ? "calm" : camera, language };
 }
 function timecode(seconds) {
   return [Math.floor(seconds / 60), seconds % 60].map((value) => String(value).padStart(2, "0")).join(":");
@@ -382,9 +382,10 @@ function compileStoryboard(input, structure) {
   const profile = notes[track];
   const starter2 = structure ? void 0 : selected.starters.find((preset) => Object.values(preset.idea).includes(idea));
   const voice = starter2 && starterVoice[starter2.label];
-  const total = durations[shots];
+  const total = structure?.boundaries[3] ?? durations[shots];
   const openingDuration = ["faceless", "shorts-script", "pov-first-person", "talking-pets", "mystery-horror", "product-ad"].includes(track) ? 3 : total / shots;
-  const segments = idea.split(/(?:[。！？!?；;]+|(?<=\.)\s+|，|,\s+|\s+then\s+|然后|随后)/iu).map((segment) => segment.trim()).filter(Boolean);
+  const segments = idea.split(/(?<=[。！？!?；;，,])|(?<=\.)(?=\s)/u).filter(Boolean);
+  const subject = segments[0].replace(/[。.!?！？,，]$/u, "").replace(/\s+(?:parks|walks|runs|enters|exits|appears|opens|falls|sees|picks)\b.*$/iu, "") || segments[0];
   const anchor = localized(language, (lang) => [
     starter2?.anchor[lang] ?? `${profile.anchor[lang]} ${lang === "zh" ? "\u6545\u4E8B\u8BBE\u5B9A" : "Premise"}: \u201C${idea}\u201D`,
     selected.styles[style][lang],
@@ -402,11 +403,13 @@ function compileStoryboard(input, structure) {
     const time = `${timecode(start)}\u2013${timecode(end)}`;
     const act = phase < 2 ? 0 : phase < 6 ? 1 : 2;
     const frame = profile.frames[phase];
-    const motion = structure?.motions[act] ?? movements[track === "kids-animation" && direction.energy === "viral" ? "calm" : direction.energy][act];
+    const motion = structure?.motions[act] ?? movements[direction.energy][act];
     const lens = frame === "pov" ? 28 : frame === "close" ? 85 : frame === "wide" ? 24 : frame === "two" ? 50 : 35;
     const framing = (lang) => `${frames[frame][lang]} \xB7 ${lens}mm \xB7 ${motion[lang]} \xB7 ${ratio}`;
     const subjectBeat = (lang) => {
-      const segment = segments[Math.round((segments.length - 1) * index / (shots - 1))] ?? idea;
+      const from = Math.floor(index * segments.length / shots);
+      const until = Math.max(from + 1, Math.floor((index + 1) * segments.length / shots));
+      const segment = segments.slice(from, until).join("").trim();
       return starter2?.scenes[act][lang] ?? `\u201C${segment}\u201D`;
     };
     const coreBeat = phase === 0 || phase === 4 || phase === 7;
@@ -416,7 +419,7 @@ function compileStoryboard(input, structure) {
       const spoken = track === "anime-drama" || track === "talking-pets" ? words("Dialogue", "\u5BF9\u767D") : words("Voiceover", "\u65C1\u767D");
       return line ? `${profile.cues[act][lang]} ${spoken[lang]}: ${line}` : profile.cues[act][lang];
     };
-    const firstFrame = localized(language, (lang) => lang === "zh" ? `\u9759\u6001\u5F00\u573A\u5E27\uFF0C${frames[frame].zh}\uFF0C${ratio}\uFF0C${selected.styles[style].zh}\u3002${starter2?.anchor.zh ?? idea}\u3002${profile.light.zh} \u955C\u5934\u52A8\u4F5C\u53C2\u8003\uFF1A${subjectBeat("zh")}\u3002\u5B9A\u683C\u5728\u672C\u52A8\u4F5C\u5F00\u59CB\u524D\uFF0C\u4FDD\u6301\u4E3B\u4F53\u548C\u9053\u5177\u6E05\u6670\uFF1B\u65E0\u5B57\u5E55\u3002` : `Still opening frame. ${frames[frame].en}, ${ratio}, ${selected.styles[style].en}. ${starter2?.anchor.en ?? idea}. ${profile.light.en} Upcoming beat: ${subjectBeat("en")} Freeze the instant just before it begins, with clean subject and prop separation and no captions.`);
+    const firstFrame = localized(language, (lang) => lang === "zh" ? `\u9759\u6001\u5F00\u573A\u5E27\uFF0C${frames[frame].zh}\uFF0C${ratio}\uFF0C${selected.styles[style].zh}\u3002${starter2?.anchor.zh ?? subject}\u3002${profile.light.zh} \u955C\u5934\u52A8\u4F5C\u53C2\u8003\uFF1A${subjectBeat("zh")}\u3002\u5B9A\u683C\u5728\u672C\u52A8\u4F5C\u5F00\u59CB\u524D\uFF0C\u4FDD\u6301\u4E3B\u4F53\u548C\u9053\u5177\u6E05\u6670\uFF1B\u65E0\u5B57\u5E55\u3002` : `Still opening frame. ${frames[frame].en}, ${ratio}, ${selected.styles[style].en}. ${starter2?.anchor.en ?? subject}. ${profile.light.en} Upcoming beat: ${subjectBeat("en")} Freeze the instant just before it begins, with clean subject and prop separation and no captions.`);
     return {
       id,
       start,
@@ -428,7 +431,7 @@ function compileStoryboard(input, structure) {
       action: localized(language, action),
       audio: localized(language, audio),
       video: localized(language, (lang) => adapters[model]({
-        anchor: `A1 \xB7 ${starter2?.anchor[lang] ?? `\u201C${idea}\u201D ${profile.anchor[lang]}`} \xB7 ${selected.styles[style][lang]}`,
+        anchor: `A1 \xB7 ${starter2?.anchor[lang] ?? `\u201C${subject}\u201D ${profile.anchor[lang]}`} \xB7 ${selected.styles[style][lang]}`,
         action: action(lang),
         framing: framing(lang),
         light: profile.light[lang],
@@ -441,7 +444,7 @@ function compileStoryboard(input, structure) {
       guard
     };
   });
-  return { version: "1.0", direction, total, anchor, shots: timeline };
+  return { version: "1.0", workflow: structure ? "viral-remix" : "create", direction, total, anchor, shots: timeline };
 }
 function shotMarkdown(shot) {
   return [
@@ -463,7 +466,7 @@ function storyboardMarkdown(storyboard) {
   const { direction, total, shots, anchor, version } = storyboard;
   return [
     "# STORYBOARD",
-    `Format VPM ${version} \xB7 ${tracks[direction.track].label} \xB7 ${models[direction.model].name} \xB7 ${direction.ratio} \xB7 ${total}s
+    `Format VPM ${version} \xB7 ${tracks[direction.track].label} \xB7 ${models[direction.model].name} \xB7 ${direction.ratio} \xB7 ${total}s \xB7 language=${direction.language} \xB7 style=${direction.style} \xB7 energy=${direction.energy} \xB7 workflow=${storyboard.workflow}
 
 > ${direction.idea}`,
     "## Character & visual bible",
@@ -472,9 +475,11 @@ function storyboardMarkdown(storyboard) {
   ].join("\n\n") + "\n";
 }
 function lintPrompt(prompt) {
-  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 6e3) throw new Error("Enter a prompt between 1 and 6000 characters.");
+  if (typeof prompt !== "string" || !prompt.trim() || Array.from(prompt).length > 6e3) throw new Error("Enter a prompt between 1 and 6000 characters.");
   const findings = [];
-  if (prompt.trim().length < 35) findings.push({ code: "thin-action", recommendation: "Name a visible subject, an observable action, and what changes before the cut." });
+  const han = prompt.match(new RegExp("\\p{Script=Han}", "gu"))?.length ?? 0;
+  const visibleAction = /落|走|跑|跳|拿|转|滑|移|升|降|抬|开|关|推|拉|摇|挥|拾|飞|滚|倒|穿过|出现|展开/u.test(prompt);
+  if (prompt.trim().length < 35 && !(han >= 12 && visibleAction)) findings.push({ code: "thin-action", recommendation: "Name a visible subject, an observable action, and what changes before the cut." });
   if (!/\b(camera|close.up|wide shot|pan|dolly|tracking|locked.frame|medium shot|overhead|lens|\d+\s*mm)\b|机位|镜头|运镜|特写|俯拍|全景|跟拍|景别/iu.test(prompt)) findings.push({ code: "missing-framing", recommendation: "Name a shot size or camera move, such as a locked overhead frame." });
   if (!/\b(light\w*|shadow\w*|sidelight\w*|daylight|sunlight|backlit|overcast|rim|sunlit)\b|光|阴影/iu.test(prompt)) findings.push({ code: "missing-light", recommendation: "Give the scene a stable light source and direction." });
   if (/\b(static|locked.off|locked camera)\b.{0,50}\b(whip.pan|handheld shake)\b|固定机位.{0,30}(甩镜|手持晃动)/isu.test(prompt)) findings.push({ code: "camera-conflict", recommendation: "Choose one camera instruction or separate the two moves into timed beats." });
@@ -494,6 +499,134 @@ var trackTools = {
   "product-ad": "compile_product_ad_commercial"
 };
 
+// src/lib/studio-copy.ts
+var labels = {
+  "Director studio": "\u5BFC\u6F14\u53F0",
+  "Studio workflow": "\u521B\u4F5C\u6D41\u7A0B",
+  "Not sure?": "\u4ECE\u54EA\u5F00\u59CB\uFF1F",
+  "3-step guide": "\u4E09\u95EE\u5F15\u5BFC",
+  "1. Goal / Workflow": "1. \u60F3\u505A\u4EC0\u4E48",
+  "2. Content Vibe": "2. \u4EC0\u4E48\u6C1B\u56F4",
+  "3. Target Model": "3. \u7528\u4EC0\u4E48\u6A21\u578B",
+  "Apply direction": "\u5E94\u7528\u5BFC\u6F14\u65B9\u5411",
+  "Creator track": "\u521B\u4F5C\u8D5B\u9053",
+  "Direction": "\u5BFC\u6F14\u8BBE\u7F6E",
+  "Model": "\u751F\u6210\u6A21\u578B",
+  "Your video idea": "\u4F60\u7684\u89C6\u9891\u521B\u610F",
+  "Story starters": "\u7075\u611F\u793A\u4F8B",
+  "Reference beat outline": "\u53C2\u8003\u89C6\u9891\u8282\u594F\u63D0\u7EB2",
+  "Remix starters": "\u62C6\u89E3\u793A\u4F8B",
+  "Your New Topic": "\u4F60\u7684\u65B0\u9898\u6750",
+  "Edit mode": "\u7F16\u8F91\u65B9\u5F0F",
+  "What should change?": "\u60F3\u6539\u54EA\u91CC\uFF1F",
+  "Compile edit": "\u751F\u6210\u7F16\u8F91\u63D0\u793A\u8BCD",
+  "Compile remix": "\u751F\u6210\u6539\u7F16\u5206\u955C",
+  "Compile storyboard": "\u751F\u6210\u5206\u955C",
+  "Shot settings": "\u955C\u5934\u8BBE\u7F6E",
+  "Aspect ratio": "\u753B\u5E45",
+  "Duration": "\u65F6\u957F",
+  "Visual style": "\u7F8E\u672F\u98CE\u683C",
+  "Camera energy": "\u8FD0\u955C\u8282\u594F",
+  "Prompt language": "\u63D0\u793A\u8BCD\u8BED\u8A00",
+  "Edit preview": "\u7F16\u8F91\u9884\u89C8",
+  "Remixed storyboard": "\u6539\u7F16\u5206\u955C",
+  "Storyboard": "\u5206\u955C",
+  "Framing refs": "\u6784\u56FE\u793A\u610F",
+  "Export": "\u5BFC\u51FA",
+  "Export storyboard": "\u5BFC\u51FA\u5206\u955C",
+  "Copy all prompts": "\u590D\u5236\u5168\u90E8\u63D0\u793A\u8BCD",
+  "Copy MCP call": "\u590D\u5236 MCP \u8C03\u7528",
+  "Copy Director Prompt for ChatGPT / DeepSeek / Claude": "\u590D\u5236\u5BFC\u6F14\u6307\u4EE4\uFF08ChatGPT / DeepSeek / Claude\uFF09",
+  "Import STORYBOARD.md": "\u5BFC\u5165 STORYBOARD.md",
+  "Paste Markdown or drop a .md file here.": "\u7C98\u8D34 Markdown\uFF0C\u6216\u62D6\u5165 .md \u6587\u4EF6\u3002",
+  "Storyboard Markdown": "\u5206\u955C Markdown",
+  "Choose Markdown file": "\u9009\u62E9 Markdown \u6587\u4EF6",
+  "Render storyboard": "\u663E\u793A\u5206\u955C",
+  "Cancel": "\u53D6\u6D88",
+  "Opening prompt": "\u9996\u955C\u63D0\u793A\u8BCD",
+  "Copy edit": "\u590D\u5236\u7F16\u8F91\u63D0\u793A\u8BCD",
+  "Structural deconstruction": "\u8282\u594F\u62C6\u89E3",
+  "Visual anchor": "\u89C6\u89C9\u951A\u70B9",
+  "Hook, pacing and camera cadence": "\u94A9\u5B50\u3001\u8282\u594F\u548C\u8FD0\u955C",
+  "Anchor highlights": "\u89C6\u89C9\u951A\u70B9\u6458\u8981",
+  "Copy structure": "\u590D\u5236\u62C6\u89E3",
+  "Copy anchor": "\u590D\u5236\u951A\u70B9",
+  "Before \xB7 Reference": "\u4FEE\u6539\u524D \xB7 \u53C2\u8003",
+  "After \xB7 Example edit": "\u4FEE\u6539\u540E \xB7 \u793A\u610F",
+  "Inspect edit prompts": "\u67E5\u770B\u7F16\u8F91\u63D0\u793A\u8BCD",
+  "Edit directive prompt": "\u7F16\u8F91\u6307\u4EE4",
+  "Preservation lock": "\u4FDD\u7559\u8981\u7D20",
+  "Negative guard": "\u8D1F\u9762\u7EA6\u675F",
+  "Copy prompt": "\u590D\u5236\u63D0\u793A\u8BCD",
+  "Inspect prompt": "\u67E5\u770B\u63D0\u793A\u8BCD",
+  "Inspect prompt, first frame and negative prompt": "\u67E5\u770B\u89C6\u9891\u63D0\u793A\u8BCD\u3001\u9996\u5E27\u4E0E\u8D1F\u9762\u7EA6\u675F",
+  "Video model prompt": "\u89C6\u9891\u6A21\u578B\u63D0\u793A\u8BCD",
+  "First-frame image prompt": "\u9996\u5E27\u56FE\u50CF\u63D0\u793A\u8BCD",
+  "Action": "\u753B\u9762\u52A8\u4F5C",
+  "Framing": "\u6784\u56FE\u4E0E\u8FD0\u955C",
+  "Narration / sound": "\u65C1\u767D\u4E0E\u58F0\u97F3",
+  "Copied to clipboard.": "\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F\u3002",
+  "All prompts copied.": "\u5DF2\u590D\u5236\u5168\u90E8\u63D0\u793A\u8BCD\u3002",
+  "Director prompt copied.": "\u5DF2\u590D\u5236\u5BFC\u6F14\u6307\u4EE4\u3002",
+  "Edit prompts copied.": "\u5DF2\u590D\u5236\u7F16\u8F91\u63D0\u793A\u8BCD\u3002",
+  "Edit prompts ready.": "\u7F16\u8F91\u63D0\u793A\u8BCD\u5DF2\u751F\u6210\u3002",
+  "Remix structure copied.": "\u5DF2\u590D\u5236\u8282\u594F\u62C6\u89E3\u3002",
+  "Visual anchor copied.": "\u5DF2\u590D\u5236\u89C6\u89C9\u951A\u70B9\u3002",
+  "MCP call copied.": "\u5DF2\u590D\u5236 MCP \u8C03\u7528\u3002",
+  "First shot prompt copied.": "\u5DF2\u590D\u5236\u9996\u955C\u63D0\u793A\u8BCD\u3002",
+  "This sample is available as plain text. Enable JavaScript to compile a new storyboard in your browser.": "\u53EF\u76F4\u63A5\u9605\u8BFB\u793A\u4F8B\u3002\u542F\u7528 JavaScript \u540E\u53EF\u5728\u6D4F\u89C8\u5668\u91CC\u751F\u6210\u5206\u955C\u3002",
+  "Choose a .md file under 200 KB.": "\u8BF7\u9009\u62E9 200 KB \u4EE5\u5185\u7684 .md \u6587\u4EF6\u3002",
+  "Could not read the Markdown file.": "\u65E0\u6CD5\u8BFB\u53D6 Markdown \u6587\u4EF6\u3002",
+  "Paste or choose a STORYBOARD.md file.": "\u8BF7\u7C98\u8D34\u6216\u9009\u62E9 STORYBOARD.md \u6587\u4EF6\u3002",
+  "The character or visual anchor is missing.": "\u7F3A\u5C11\u89D2\u8272\u6216\u89C6\u89C9\u951A\u70B9\u3002",
+  "No numbered shots were found.": "\u672A\u627E\u5230\u5E26\u7F16\u53F7\u7684\u955C\u5934\u3002",
+  "Compilation failed.": "\u751F\u6210\u5931\u8D25\u3002",
+  "Enter an idea between 1 and 600 characters.": "\u8BF7\u8F93\u5165 1 \u5230 600 \u5B57\u7684\u89C6\u9891\u521B\u610F\u3002",
+  "Enter a reference outline between 1 and 4000 characters.": "\u8BF7\u8F93\u5165 1 \u5230 4000 \u5B57\u7684\u53C2\u8003\u8282\u594F\u63D0\u7EB2\u3002",
+  "Enter a new topic between 1 and 600 characters.": "\u8BF7\u8F93\u5165 1 \u5230 600 \u5B57\u7684\u65B0\u9898\u6750\u3002",
+  "Enter a new topic with original subject matter.": "\u8BF7\u8F93\u5165\u4E0E\u53C2\u8003\u63D0\u7EB2\u4E0D\u540C\u7684\u539F\u521B\u9898\u6750\u3002",
+  "Enter an edit brief between 1 and 600 characters.": "\u8BF7\u8F93\u5165 1 \u5230 600 \u5B57\u7684\u7F16\u8F91\u8981\u6C42\u3002",
+  "Describe an edit to an original subject\u2019s props, style, scene, lighting or virtual performance.": "\u8BF7\u63CF\u8FF0\u539F\u521B\u4E3B\u4F53\u7684\u9053\u5177\u3001\u98CE\u683C\u3001\u573A\u666F\u3001\u5E03\u5149\u6216\u865A\u62DF\u8868\u6F14\u4FEE\u6539\u3002",
+  "Timecodes must use MM:SS with seconds below 60.": "\u65F6\u95F4\u7801\u8BF7\u7528 MM:SS \u683C\u5F0F\uFF0C\u79D2\u6570\u987B\u5C0F\u4E8E 60\u3002",
+  "Storyboard Markdown exceeds 200,000 characters.": "\u5206\u955C Markdown \u8D85\u8FC7 20 \u4E07\u5B57\u7B26\u3002",
+  "A storyboard can contain up to 100 shots.": "\u4E00\u4EFD\u5206\u955C\u6700\u591A\u5305\u542B 100 \u4E2A\u955C\u5934\u3002",
+  "Tilt": "\u4FEF\u4EF0",
+  "Zoom": "\u53D8\u7126",
+  "Lock": "\u56FA\u5B9A\u673A\u4F4D",
+  "steady eye-level viewpoint": "\u7A33\u5B9A\u5E73\u89C6\u4E3B\u89C2\u955C\u5934",
+  "brief motivated head turn": "\u77ED\u4FC3\u6709\u52A8\u673A\u7684\u8F6C\u5934",
+  "settled gaze hold": "\u505C\u7559\u5728\u7A33\u5B9A\u89C6\u7EBF",
+  "locked frame": "\u56FA\u5B9A\u673A\u4F4D",
+  "measured arc at subject level": "\u5728\u4E3B\u4F53\u9AD8\u5EA6\u5E73\u7A33\u5F27\u5F62\u79FB\u52A8",
+  "slow reveal pullback": "\u7F13\u6162\u540E\u62C9\u63ED\u793A",
+  "quick push-in and settle": "\u5FEB\u901F\u63A8\u8FDB\u540E\u7A33\u5B9A",
+  "fixed camera, short inter-shot cuts": "\u56FA\u5B9A\u673A\u4F4D\uFF0C\u955C\u5934\u4E4B\u95F4\u5FEB\u5207",
+  "locked payoff hold": "\u56FA\u5B9A\u673A\u4F4D\u505C\u7559\u7ED3\u679C",
+  "Subjective cold open": "\u4E3B\u89C2\u89C6\u89D2\u76F4\u63A5\u5F00\u573A",
+  "Detail before context": "\u5148\u770B\u7EC6\u8282\uFF0C\u518D\u4EA4\u4EE3\u573A\u666F",
+  "Visual question": "\u753B\u9762\u8BBE\u95EE",
+  "Visual contradiction": "\u5F00\u573A\u53CD\u5DEE",
+  "Immediate action": "\u52A8\u4F5C\u5F00\u573A",
+  "Eye-level open \u2192 glance \u2192 hold": "\u5E73\u89C6\u5F00\u573A \u2192 \u8F6C\u5934 \u2192 \u505C\u7559",
+  "Detail \u2192 orbit \u2192 pullback": "\u7EC6\u8282 \u2192 \u73AF\u7ED5 \u2192 \u540E\u62C9",
+  "Impact cut \u2192 quick inserts \u2192 hold": "\u51B2\u51FB\u5207\u5165 \u2192 \u5FEB\u5207\u63D2\u955C \u2192 \u505C\u7559",
+  "An illustrated virtual presenter holds a steel tumbler against a gray studio backdrop.": "\u7070\u8272\u5F71\u68DA\u91CC\uFF0C\u63D2\u753B\u865A\u62DF\u4E3B\u6301\u4EBA\u624B\u6301\u4E0D\u9508\u94A2\u968F\u884C\u676F\u3002",
+  "The same illustrated presenter holds a cobalt bottle.": "\u540C\u4E00\u4F4D\u865A\u62DF\u4E3B\u6301\u4EBA\u624B\u6301\u94B4\u84DD\u8272\u6C34\u74F6\u3002",
+  "The same illustrated presenter wears an indigo jacket.": "\u540C\u4E00\u4F4D\u865A\u62DF\u4E3B\u6301\u4EBA\u6362\u4E0A\u975B\u9752\u8272\u5916\u5957\u3002",
+  "The same illustrated presenter stands against a violet backdrop with warm side lighting.": "\u540C\u4E00\u4F4D\u865A\u62DF\u4E3B\u6301\u4EBA\u7AD9\u5728\u7D2B\u8272\u80CC\u666F\u524D\uFF0C\u4FA7\u9762\u6709\u6696\u5149\u3002",
+  "The same illustrated presenter speaks and raises one hand in greeting.": "\u540C\u4E00\u4F4D\u865A\u62DF\u4E3B\u6301\u4EBA\u5F00\u53E3\uFF0C\u5E76\u4E3E\u624B\u6253\u62DB\u547C\u3002"
+};
+function ui(zh) {
+  return (text) => zh ? labels[text] ?? text : text;
+}
+function remixChips({ hook, pacing, cadence }, zh) {
+  const t = ui(zh);
+  const timing = zh ? pacing.replace(" (default pacing applied)", "\uFF08\u5DF2\u5E94\u7528\u9ED8\u8BA4\u8282\u594F\uFF09").replace(/(\d+)s (hook|build|payoff)/gu, (_, seconds, beat) => `${seconds} \u79D2 ${{ hook: "\u5F00\u573A", build: "\u94FA\u57AB", payoff: "\u7ED3\u679C" }[beat]}`) : pacing;
+  const opening = pacing.match(/^\d+/u)?.[0];
+  const title = opening && !hook.startsWith("0\u2013") ? `0\u2013${opening}${zh ? " \u79D2" : "s"} \xB7 ${t(hook)}` : t(hook);
+  return [title, timing, t(cadence).split(" \u2192 ").map(t).join(" \u2192 ")];
+}
+
 // src/lib/workflows.ts
 var workflows = {
   create: { label: "Create", description: "Build a storyboard and model-ready shot prompts from an original idea." },
@@ -501,29 +634,6 @@ var workflows = {
   "scene-edit": { label: "Edit & Swap", description: "Direct a controlled change to a prop, wardrobe, environment or virtual presenter." }
 };
 var workflowIds = Object.keys(workflows);
-var remixStarters = [
-  {
-    label: "POV Time-Travel Hook",
-    track: "pov-first-person",
-    art: "/scenes/remix-pov-time-travel",
-    outline: "0\u20133s: First-person wake-up and sudden location change. 3\u20138s: Two quick inserts give clues. 8\u201315s: Hold the discovery at eye level.",
-    topic: "You wake inside a seed vault as its first LED switches on. Your glove brushes frost off a capsule. A lamp reveals a tiny green shoot."
-  },
-  {
-    label: "Product Twist Reveal",
-    track: "product-ad",
-    art: "/scenes/remix-product-twist",
-    outline: "0\u20133s: Macro comparison hides the full shape. 3\u201310s: Measured orbit tracks a change in texture. 10\u201315s: Pull back for the unexpected product reveal.",
-    topic: "A translucent travel cup catches slivers of light. A hand unfolds its compact silicone sleeve. The cup locks upright on a picnic table."
-  },
-  {
-    label: "3-Beat Stick Rant",
-    track: "stick-figure",
-    art: "/scenes/remix-stick-rant",
-    outline: "0\u20133s: A punch-in on a visual contradiction. 3\u20137s: Rapid straight cuts repeat the complaint. 7\u201315s: Locked wide frame holds one deadpan payoff.",
-    topic: "A stick figure opens a notebook to a blank page. The pencil draws a tiny circle. The figure steps inside and declares it a meeting room."
-  }
-];
 var hookProfiles = [
   { match: /\bpov\b|first.person|wake|第一视角|醒/iu, label: "Subjective cold open", beat: pair("Open inside the new topic through its subject\u2019s eyes.", "\u4ECE\u65B0\u9898\u6750\u4E3B\u4F53\u7684\u773C\u775B\u8FDB\u5165\u573A\u666F\u3002") },
   { match: /macro|compar|detail|特写|对比/iu, label: "Detail before context", beat: pair("Show one detail unique to the new topic before revealing its context.", "\u5148\u5C55\u793A\u65B0\u9898\u6750\u72EC\u6709\u7684\u7EC6\u8282\uFF0C\u518D\u4EA4\u4EE3\u80CC\u666F\u3002") },
@@ -539,7 +649,7 @@ var movingCadence = {
   motions: [pair("locked frame", "\u56FA\u5B9A\u673A\u4F4D"), pair("measured arc at subject level", "\u5728\u4E3B\u4F53\u9AD8\u5EA6\u5E73\u7A33\u5F27\u5F62\u79FB\u52A8"), pair("slow reveal pullback", "\u7F13\u6162\u540E\u62C9\u63ED\u793A")]
 };
 function field(value, label, max) {
-  if (typeof value !== "string" || !value.trim() || value.trim().length > max) throw new Error(`Enter ${label} between 1 and ${max} characters.`);
+  if (typeof value !== "string" || !value.trim() || Array.from(value).length > max) throw new Error(`Enter ${label} between 1 and ${max} characters.`);
   return value.trim();
 }
 function remixViral(input) {
@@ -551,17 +661,23 @@ function remixViral(input) {
     label: "Immediate action",
     beat: pair("Show the new subject\u2019s first change at the opening cut.", "\u5F00\u573A\u5373\u8868\u73B0\u65B0\u4E3B\u4F53\u7684\u9996\u6B21\u53D8\u5316\u3002")
   };
-  const explicitTurn = outline.match(/(?:\b3\s*[-–—]\s*)([4-9]|1[0-2])\s*s?\b/u);
+  const ranges = [...outline.matchAll(/(\d{1,4})\s*(?:s|秒)?\s*[-–—至]\s*(\d{1,4})\s*(?:s|秒)\s*[:：]?/giu)];
+  const explicit = ranges.length === 3 && ranges.every((match, i) => Number(match[1]) === (i ? Number(ranges[i - 1][2]) : 0) && Number(match[2]) > Number(match[1]));
+  const [opening, pivot, end] = explicit ? ranges.map((match) => Number(match[2])) : [3, 9, 15];
   const fast = /quick|rapid|fast|punch|快切|迅速/iu.test(outline);
-  const pivot = explicitTurn ? Number(explicitTurn[1]) : fast ? 7 : /slow|measured|hold|缓慢/iu.test(outline) ? 10 : 9;
   const subjective = input.track === "pov-first-person";
   const cadence = subjective ? {
     label: "Eye-level open \u2192 glance \u2192 hold",
     motions: [pair("steady eye-level viewpoint", "\u7A33\u5B9A\u5E73\u89C6\u4E3B\u89C2\u955C\u5934"), pair("brief motivated head turn", "\u77ED\u4FC3\u6709\u52A8\u673A\u7684\u8F6C\u5934"), pair("settled gaze hold", "\u505C\u7559\u5728\u7A33\u5B9A\u89C6\u7EBF")]
   } : /orbit|arc|pull\s?back|环绕|后拉/iu.test(outline) ? movingCadence : cutCadence;
+  const cues = ranges.map((range, i) => {
+    const beat = outline.slice(range.index + range[0].length, ranges[i + 1]?.index);
+    return /\btilt\b|俯仰/iu.test(beat) ? pair("Tilt", "\u4FEF\u4EF0") : /\bzoom\b|变焦/iu.test(beat) ? pair("Zoom", "\u53D8\u7126") : /\block\b|锁定机位/iu.test(beat) ? pair("Lock", "\u56FA\u5B9A\u673A\u4F4D") : void 0;
+  });
+  const motions = explicit ? [cues[0] ?? cadence.motions[0], cues[1] ?? cadence.motions[1], cues[2] ?? cadence.motions[2]] : cadence.motions;
   const structure = {
-    boundaries: [0, 3, pivot, 15],
-    motions: cadence.motions,
+    boundaries: [0, opening, pivot, end],
+    motions,
     beats: [
       hook.beat,
       fast ? pair("Land a quick visual change on the cut, then show its cause.", "\u5728\u5FEB\u5207\u5904\u843D\u4E0B\u53EF\u89C1\u53D8\u5316\uFF0C\u518D\u5C55\u793A\u539F\u56E0\u3002") : pair("Give the new subject one sustained action that sets up the turn.", "\u7ED9\u65B0\u4E3B\u4F53\u4E00\u4E2A\u6301\u7EED\u52A8\u4F5C\uFF0C\u4E3A\u8F6C\u6298\u94FA\u57AB\u3002"),
@@ -572,7 +688,11 @@ function remixViral(input) {
   const board = compileStoryboard({ track, model, ...ratio === void 0 ? {} : { ratio }, ...style === void 0 ? {} : { style }, ...language === void 0 ? {} : { language }, idea, shots: 3 }, structure);
   return {
     mode: "viral-remix",
-    deconstruction: { hook: hook.label, pacing: `3s hook \xB7 ${pivot - 3}s build \xB7 ${15 - pivot}s payoff`, cadence: cadence.label },
+    deconstruction: {
+      hook: hook.label,
+      pacing: `${opening}s hook \xB7 ${pivot - opening}s build \xB7 ${end - pivot}s payoff${explicit ? "" : " (default pacing applied)"}`,
+      cadence: explicit && cues.some(Boolean) ? motions.map((motion) => motion.en).join(" \u2192 ") : cadence.label
+    },
     board
   };
 }
@@ -621,7 +741,8 @@ var chineseEditAdapters = {
   sora: "\u5728\u8FDE\u7EED\u955C\u5934\u4E2D\u4FDD\u6301\u52A8\u4F5C\u3001\u5149\u5F71\u4E0E\u7F16\u8F91\u6548\u679C\u4E00\u81F4\u3002",
   wan: "\u7528\u4E00\u53E5\u7B80\u6D01\u7684\u6B63\u5411\u6307\u4EE4\u5199\u660E\u53EF\u89C1\u53D8\u5316\u4E0E\u52A8\u4F5C\u3002"
 };
-function compileSceneEdit(input, zh = false) {
+function compileSceneEdit(input, zh = input.language === "zh") {
+  if (input.language !== void 0 && input.language !== "en" && input.language !== "zh") throw new Error("Choose language en or zh for edits.");
   const { editMode = "prop-product-swap", model = "seedance" } = input;
   if (!editModeIds.includes(editMode)) throw new Error("Choose a supported edit mode.");
   if (!modelIds.includes(model)) throw new Error("Choose a supported model.");
@@ -637,6 +758,7 @@ function compileSceneEdit(input, zh = false) {
   };
   return {
     mode: "scene-edit",
+    language: zh ? "zh" : "en",
     editMode,
     model,
     directive: zh ? `${selected.directive} \u4FEE\u6539\u8981\u6C42\uFF1A\u201C${request}\u201D ${chineseEditAdapters[model]}` : `${selected.directive} Requested change: \u201C${request}\u201D ${adapters2[model]}`,
@@ -645,6 +767,18 @@ function compileSceneEdit(input, zh = false) {
   };
 }
 function editMarkdown(result) {
+  if (result.language === "zh") return `# \u7F16\u8F91\u6307\u4EE4 \xB7 ${models[result.model].label}
+
+${result.directive}
+
+## \u4FDD\u7559\u8981\u7D20
+
+${result.preservationLock}
+
+## \u8D1F\u9762\u7EA6\u675F
+
+${result.negativeGuard}
+`;
   return `# Edit directive \xB7 ${models[result.model].label}
 
 ${result.directive}
@@ -658,7 +792,17 @@ ${result.preservationLock}
 ${result.negativeGuard}
 `;
 }
-function remixMarkdown(result) {
+function remixMarkdown(result, zh = result.board.direction.language === "zh") {
+  if (zh) {
+    const [hook, pacing, cadence] = remixChips(result.deconstruction, true);
+    return `# \u6539\u7F16\u7ED3\u6784
+
+- \u94A9\u5B50: ${hook}
+- \u8282\u594F: ${pacing}
+- \u8FD0\u955C: ${cadence}
+
+${storyboardMarkdown(result.board)}`;
+  }
   return `# Remix structure
 
 - Hook: ${result.deconstruction.hook}
@@ -684,41 +828,48 @@ var directionByVibe = {
 };
 function clarifyVideoBrief(input) {
   const idea = input.idea === void 0 || typeof input.idea === "string" && !input.idea.trim() ? "" : field(input.idea, "a brief", 600);
-  const outline = input.outline === void 0 ? void 0 : field(input.outline, "a reference outline", 4e3);
-  const topic = input.topic === void 0 ? void 0 : field(input.topic, "a new topic", 600);
+  const outline = input.outline === void 0 || typeof input.outline === "string" && !input.outline.trim() ? void 0 : field(input.outline, "a reference outline", 4e3);
+  const topic = input.topic === void 0 || typeof input.topic === "string" && !input.topic.trim() ? void 0 : field(input.topic, "a new topic", 600);
   const inferredEdit = /\b(relight|replace|swap|restyle|presenter|lip.sync)\b|重打光|换装|换背景/u.test(idea.toLowerCase());
   const workflow = input.workflow ?? (outline || /\b(remix|deconstruct)\b|爆款拆解/iu.test(idea) ? "viral-remix" : inferredEdit ? "scene-edit" : "create");
   if (!workflowIds.includes(workflow)) throw new Error("Choose a supported workflow.");
-  const inferredTrack = /\b(pov|first.person|astronaut)\b|第一视角/iu.test(idea) ? "pov-first-person" : /\b(talking (pets?|cats?|dogs?)|tabby|corgi)\b|萌宠/iu.test(idea) ? "talking-pets" : /\b(horror|mystery|eerie|haunted)\b|悬疑|恐怖/iu.test(idea) ? "mystery-horror" : /\b(commercial|product ad|e-commerce)\b|商品广告/iu.test(idea) ? "product-ad" : void 0;
+  const brief = topic || idea;
+  const namedTrack = trackIds.find((id) => new RegExp(`\\b${id.replaceAll("-", "[- ]")}\\b`, "iu").test(brief));
+  const inferredTrack = namedTrack ?? (/漫剧|动漫短剧/u.test(brief) ? "anime-drama" : /不露脸/u.test(brief) ? "faceless" : /带货广告/u.test(brief) ? "product-ad" : /\b(pov|first.person|astronaut)\b|第一视角/iu.test(brief) ? "pov-first-person" : /\b(talking (pets?|cats?|dogs?)|tabby|corgi)\b|萌宠/iu.test(brief) ? "talking-pets" : /\b(horror|mystery|eerie|haunted)\b|悬疑|恐怖/iu.test(brief) ? "mystery-horror" : /\b(commercial|product ad|e-commerce)\b|商品广告/iu.test(brief) ? "product-ad" : void 0);
   const vibe = input.vibe ?? (inferredTrack === "talking-pets" ? "playful" : inferredTrack === "mystery-horror" ? "eerie" : inferredTrack === "product-ad" ? "polished" : "cinematic");
-  const model = input.model ?? modelIds.find((id) => new RegExp(`\\b${id}\\b`, "iu").test(idea)) ?? "seedance";
-  const track = input.track ?? (input.vibe === void 0 ? inferredTrack : void 0) ?? directionByVibe[vibe]?.track;
+  const alias = /可灵/u.test(brief) ? "kling" : /即梦/u.test(brief) ? "seedance" : /万相/u.test(brief) ? "wan" : void 0;
+  const model = input.model ?? alias ?? modelIds.find((id) => new RegExp(`\\b${id}\\b`, "iu").test(brief)) ?? "seedance";
+  const track = input.track ?? inferredTrack ?? directionByVibe[vibe]?.track;
   if (!vibeIds.includes(vibe) || !modelIds.includes(model) || !trackIds.includes(track)) throw new Error("Choose a supported vibe, model, and track.");
   const profile = directionByVibe[vibe];
   const editMode = input.editMode ?? (/\b(relight|background|backdrop)\b|换背景|重打光/iu.test(idea) ? "background-relight" : /\b(restyle|wardrobe|outfit)\b|换装/iu.test(idea) ? "outfit-restyle" : /\b(presenter|lip.sync)\b|口播/iu.test(idea) ? "presenter-gesture" : /\b(prop|bottle|product)\b|道具/iu.test(idea) ? "prop-product-swap" : profile.editMode);
   if (!editModeIds.includes(editMode)) throw new Error("Choose a supported edit mode.");
-  const direction = { workflow, vibe, track, model, editMode, energy: profile.energy };
-  const plan = workflow === "viral-remix" ? { tool: "deconstruct_and_remix_viral", arguments: { outline: outline ?? remixStarters[0].outline, topic: topic ?? (idea || remixStarters[0].topic), track, model } } : workflow === "scene-edit" ? { tool: "compile_subject_scene_edit", arguments: { editMode, model, idea: idea || editModes[editMode].sample } } : { tool: trackTools[track], arguments: { idea: idea || defaults(track).idea, model, energy: profile.energy, ...track === "cinematic" ? { track } : {} } };
-  const specific = workflow === "viral-remix" ? !!outline && !!topic : idea.length >= 25 && (!!input.workflow && (!!input.vibe || !!input.track || !!input.editMode) || !!inferredTrack || inferredEdit);
-  return {
-    status: specific ? "ready" : "needs-direction",
-    questions: specific ? [] : [
-      { id: "workflow", question: "What are you starting with?", choices: workflowIds, recommended: direction.workflow },
-      { id: "vibe", question: "How should the video feel?", choices: vibeIds, recommended: direction.vibe },
-      { id: "model", question: "Which video model will you use?", choices: modelIds, recommended: direction.model }
-    ],
+  const language = input.language ?? (new RegExp("\\p{Script=Han}", "u").test(brief) ? "zh" : "en");
+  const camera = track === "kids-animation" && profile.energy === "viral" ? "calm" : profile.energy;
+  const direction = { workflow, vibe, track, model, editMode, energy: camera, language };
+  const missing = workflow === "viral-remix" ? [!outline && "outline", !brief && "topic"].filter((key) => !!key) : idea ? [] : ["idea"];
+  if (missing.length) return {
+    status: "needs-direction",
     direction,
-    plan
+    questions: missing.map((id) => ({ id, question: `Supply the missing ${id}.`, choices: [], recommended: "" }))
   };
+  const plan = workflow === "viral-remix" ? { tool: "deconstruct_and_remix_viral", arguments: { outline, topic: brief, track, model, language } } : workflow === "scene-edit" ? { tool: "compile_subject_scene_edit", arguments: { editMode, model, idea, language } } : { tool: trackTools[track], arguments: { idea, model, language, energy: camera, ...track === "cinematic" ? { track } : {} } };
+  const specific = workflow === "viral-remix" || inferredTrack || inferredEdit || input.track || input.editMode || input.vibe;
+  const questions = [
+    { id: "workflow", question: "What are you starting with?", choices: workflowIds, recommended: direction.workflow },
+    { id: "vibe", question: "How should the video feel?", choices: vibeIds, recommended: direction.vibe },
+    { id: "model", question: "Which video model will you use?", choices: modelIds, recommended: direction.model }
+  ].filter(({ id }) => !input[id]);
+  return specific || !questions.length ? { status: "ready", questions: [], direction, plan } : { status: "needs-direction", questions, direction };
 }
 
 // src/lib/cli.ts
 var usage = `Usage:
-  node vpm-cli.mjs --track <track> --model <model> --idea "A short premise" --shots <3|5|8> --format <md|json>
-  node vpm-cli.mjs --mode remix --outline "Reference beats" --topic "An original topic" --track <track> --model <model>
-  node vpm-cli.mjs --mode edit --edit-mode <edit-mode> --idea "An edit to the original scene" --model <model>
-  node vpm-cli.mjs --clarify [--idea "A brief"] [--workflow <create|viral-remix|scene-edit>] [--vibe <cinematic|fast|playful|eerie|polished>]
-  node vpm-cli.mjs --lint "A video prompt"
+  node scripts/vpm-cli.mjs --track <track> --model <model> --idea "A short premise" --shots <3|5|8> --format <md|json>
+  node scripts/vpm-cli.mjs --mode remix --outline "Reference beats" --topic "An original topic" --track <track> --model <model>
+  node scripts/vpm-cli.mjs --mode edit [--language en|zh] --edit-mode <edit-mode> --idea "An edit to the original scene" --model <model>
+  node scripts/vpm-cli.mjs --clarify [--idea "A brief"] [--workflow <create|viral-remix|scene-edit>] [--vibe <cinematic|fast|playful|eerie|polished>]
+  node scripts/vpm-cli.mjs --lint "A video prompt"
 
 Optional direction flags: --ratio <9:16|16:9|1:1> --style <0|1|2>
   --energy <calm|dynamic|cinematic|viral> --language <en|zh|both>
@@ -760,9 +911,8 @@ try {
     if (clarify) {
       const result = clarifyVideoBrief({ ...direction, workflow, vibe, outline, topic, editMode });
       output(result, (value) => [
-        ...value.questions.map((question) => `- ${question.question} Choices: ${question.choices.join(", ")}. Recommended: ${question.recommended}.`),
-        `Tool: ${value.plan.tool}`,
-        JSON.stringify(value.plan.arguments, null, 2),
+        ...value.questions.map((question) => !question.choices.length ? question.question : `- ${question.question} Choices: ${question.choices.join(", ")}. Recommended: ${question.recommended}.`),
+        ...value.plan ? [`Tool: ${value.plan.tool}`, JSON.stringify(value.plan.arguments, null, 2)] : [],
         ""
       ].join("\n"));
     } else if (mode === "remix") {

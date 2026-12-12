@@ -4,7 +4,7 @@ import { compileStoryboard, defaults, parseDirection, storyboardCall, storyboard
 import { platformLinks, resolvePlatformLink } from './platform-links';
 import { directorPrompt, parseStoryboardMarkdown, storyboardImportLimit } from './storyboard-parser';
 import { chineseRemixStarters, editSamples, importErrorLabel, remixChips, shotSummary, ui } from './studio-copy';
-import { filmstripAnchor, heroArt, remixArt, sceneArt, shotPreview, starterLabel } from './filmstrip';
+import { filmstripAnchor, heroArt, remixArt, sceneArt, shotPreview, starterIndex, starterLabel } from './filmstrip';
 import { clarifyVideoBrief, compileSceneEdit, editFrameDescriptions, editMarkdown, editModes, remixMarkdown, remixStarters, remixViral, type EditMode, type Workflow } from './workflows';
 
 const studio = document.querySelector<HTMLElement>('[data-studio]');
@@ -53,7 +53,18 @@ if (studio) {
   const importOpen = find<HTMLButtonElement>('[data-import-open]');
   const mcpExport = find<HTMLButtonElement>('[data-export="mcp"]');
   let readVersion = 0;
-  let remix: ReturnType<typeof remixViral> | undefined;
+  let remix: { mode: 'viral-remix'; board: StoryboardDocument; deconstruction: ReturnType<typeof remixViral>['deconstruction'] } | undefined;
+  const note = find('[data-board-note]');
+  function boardNote(message = '') {
+    note.textContent = message;
+    note.hidden = !message;
+  }
+  function setImported(value: boolean) {
+    imported = value;
+    find('.import-state').hidden = !value;
+    for (const control of [form, guide, find('.studio-controls'), find('.track-strip')]) control.inert = value;
+    mcpExport.hidden = value;
+  }
   let edit: ReturnType<typeof compileSceneEdit> | undefined;
   let appliedRemixInput: Record<string, unknown> | undefined;
   let compiled = false;
@@ -85,9 +96,10 @@ if (studio) {
       item.textContent = chip;
       return item;
     }));
-    const references = imported || (workflow === 'viral-remix' && !remixArt(board));
-    find('.output-meta').textContent = shotSummary(zh, board.total, board.shots.length) + (references ? ` · ${t('Framing refs')}` : '');
+    const references = imported || (remix ? !remixArt(board) : starterIndex(board) < 0);
+    find('.output-meta').textContent = shotSummary(zh, board.total, board.shots.length) + (references ? ` · ${zh ? '构图参考' : 'Composition reference'}` : '');
     const launch = resolvePlatformLink(platformLinks[board.direction.model], zh ? 'zh' : 'en');
+    find('[data-wan-note]').hidden = board.direction.model !== 'wan';
     launchLink.href = launch.url;
     launchLink.rel = launch.rel;
     find('[data-platform-label]').textContent = launch.label;
@@ -97,9 +109,11 @@ if (studio) {
   }
 
   function compile(feedback = false) {
-    if (imported) setWorkflow(workflow);
-    imported = false;
-    mcpExport.hidden = false;
+    if (imported) return;
+    boardNote();
+    remix = undefined;
+    energy.querySelector<HTMLOptionElement>('[value="viral"]')!.disabled = track === 'kids-animation';
+    if (track === 'kids-animation' && energy.value === 'viral') energy.value = 'calm';
     try {
       if (workflow === 'scene-edit') {
         edit = compileSceneEdit({ editMode: editMode.value, model, idea: editBrief.value }, zh);
@@ -112,9 +126,10 @@ if (studio) {
         }
         find('.output-meta').textContent = '';
       } else if (workflow === 'viral-remix') {
-        appliedRemixInput = { outline: outline.value, topic: topic.value, track, model, ...(zh ? { language: language.value, ratio: ratio.value } : {}) };
+        appliedRemixInput = { outline: outline.value, topic: topic.value, track, model, language: language.value, ratio: ratio.value, style: Number(style.value) };
         remix = remixViral(appliedRemixInput);
         board = remix.board;
+        if (remix.deconstruction.pacing.includes('default pacing')) boardNote(zh ? '未识别连续三段时间，已应用默认节奏。' : 'Could not read three continuous beats. Default pacing applied.');
         updateHero();
         renderBoard(remixChips(remix.deconstruction, zh));
       } else {
@@ -168,7 +183,7 @@ if (studio) {
     track = nextTrack;
     all('[data-track-id]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.trackId === track)));
     const next = defaults(track, model);
-    ratio.value = next.ratio;
+    if (workflow !== 'viral-remix') ratio.value = next.ratio;
     energy.value = next.energy;
     style.replaceChildren(...tracks[track].styles.map((item, index) => new Option(item[zh ? 'zh' : 'en'], String(index))));
     if (presetIndex !== -1) { presetIndex = 0; applyStarter(); } else updatePresets();
@@ -201,7 +216,9 @@ if (studio) {
     all('[data-workflow-id]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workflowId === workflow)));
     all<HTMLElement>('[data-controls]').forEach(group => { group.hidden = group.dataset.controls !== workflow; });
     find('.track-strip').hidden = workflow === 'scene-edit';
-    find('.shot-settings').hidden = workflow !== 'create';
+    importOpen.hidden = workflow === 'scene-edit';
+    find('.shot-settings').hidden = workflow === 'scene-edit';
+    all<HTMLElement>('[data-create-only]').forEach(group => { group.hidden = workflow !== 'create'; });
     const remixed = workflow === 'viral-remix';
     find('#output-title').textContent = t(workflow === 'scene-edit' ? 'Edit preview' : remixed ? 'Remixed storyboard' : 'Storyboard');
     find('[data-compile-label]').textContent = t(workflow === 'scene-edit' ? 'Compile edit' : remixed ? 'Compile remix' : 'Compile storyboard');
@@ -216,7 +233,7 @@ if (studio) {
     guide.hidden = !open;
     guideTrigger.setAttribute('aria-expanded', String(open));
     if (open) {
-      const brief = (workflow === 'scene-edit' ? editBrief.value : workflow === 'viral-remix' ? topic.value : idea.value).slice(0, 600);
+      const brief = Array.from(workflow === 'scene-edit' ? editBrief.value : workflow === 'viral-remix' ? topic.value : idea.value).slice(0, 600).join('');
       const { direction } = clarifyVideoBrief({ workflow, model, idea: brief });
       guideWorkflow.value = direction.workflow;
       guideVibe.value = direction.vibe;
@@ -228,6 +245,18 @@ if (studio) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     compile(true);
+  });
+  form.addEventListener('input', event => {
+    if (!(event.target instanceof HTMLTextAreaElement)) return;
+    compiled = false;
+    find('.output-actions').hidden = true;
+    find('.platform-launch').hidden = true;
+    find('.filmstrip').hidden = true;
+    find('.edit-result').hidden = true;
+    find('.output-meta').textContent = '';
+    find('.form-error').textContent = '';
+    copyEdit.hidden = true;
+    boardNote(zh ? '内容已更改，请重新生成后再复制或导出。' : 'Changes pending. Compile again to copy or export.');
   });
   idea.addEventListener('input', () => { presetIndex = -1; updatePresets(); });
   for (const input of [outline, topic]) input.addEventListener('input', () => {
@@ -270,7 +299,11 @@ if (studio) {
     const nextWorkflow = guideWorkflow.value as Workflow;
     const brief = nextWorkflow === 'scene-edit' && editBrief.value !== sampleEdit(previousEditMode) ? editBrief.value
       : nextWorkflow === 'create' && presetIndex === -1 ? idea.value : '';
-    const { direction } = clarifyVideoBrief({ idea: brief.slice(0, 600), workflow: nextWorkflow, vibe: guideVibe.value, model: guideModel.value });
+    const preserveTrack = studio?.dataset.track !== 'cinematic' || (workflow === 'create' && track !== 'cinematic');
+    const { direction } = clarifyVideoBrief({
+      idea: Array.from(brief).slice(0, 600).join(''), track: preserveTrack ? track : undefined,
+      workflow: nextWorkflow, vibe: guideVibe.value, model: guideModel.value,
+    });
     setWorkflow(direction.workflow);
     updateTrack(direction.track);
     updateModel(direction.model);
@@ -297,8 +330,8 @@ if (studio) {
   });
   all('[data-export]').forEach(button => button.addEventListener('click', () => {
     if (!compiled) return;
-    const activeRemix = workflow === 'viral-remix' && !imported ? remix : undefined;
-    const markdown = () => activeRemix ? remixMarkdown(activeRemix) : storyboardMarkdown(board);
+    const activeRemix = remix;
+    const markdown = () => activeRemix ? remixMarkdown(activeRemix, zh) : storyboardMarkdown(board);
     const basename = activeRemix ? 'REMIX' : 'STORYBOARD';
     switch (button.dataset.export) {
       case 'anchor':
@@ -306,9 +339,7 @@ if (studio) {
         break;
       case 'all': void copyText(markdown(), t('All prompts copied.')); break;
       case 'director': {
-        const direction = workflow === 'viral-remix' ? parseDirection({ ...defaults(track, model), idea: topic.value.trim() || defaults(track, model).idea, ratio: ratio.value, language: language.value })
-          : parseDirection({ ...Object.fromEntries(new FormData(form)), idea: idea.value.trim() || defaults(track, model).idea, track, model, shots: Number(find<HTMLSelectElement>('#shots').value), style: Number(style.value) });
-        void copyText(directorPrompt(direction), t('Director prompt copied.'));
+        void copyText(directorPrompt(board.direction, board.direction.idea || board.anchor, board.shots, board.workflow), t('Director prompt copied.'));
         break;
       }
       case 'mcp': {
@@ -322,10 +353,16 @@ if (studio) {
     }
   }));
 
-  launchLink.addEventListener('click', () => {
-    if (compiled) void copyText(board.shots[0].video, t('First shot prompt copied.'));
+  launchLink.addEventListener('click', event => {
+    if (!compiled) return event.preventDefault();
+    void copyText(board.shots[0].video, t('First shot prompt copied.'));
   });
 
+  find('[data-return-draft]').addEventListener('click', () => {
+    setImported(false);
+    setWorkflow(workflow);
+    compile(true);
+  });
   importOpen.addEventListener('click', () => dialog.showModal());
   find('[data-import-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
@@ -367,11 +404,14 @@ if (studio) {
   importForm.addEventListener('submit', event => {
     event.preventDefault();
     try {
-      const parsed = parseStoryboardMarkdown(importText.value, { track, model, ratio: ratio.value as typeof board.direction.ratio });
+      const { warnings, inferredFields, deconstruction, ...parsed } = parseStoryboardMarkdown(importText.value, { track, model, ratio: ratio.value as typeof board.direction.ratio }, zh);
       board = parsed;
-      imported = true;
+      remix = deconstruction ? { mode: 'viral-remix', board, deconstruction } : undefined;
+      setImported(true);
       compiled = true;
-      mcpExport.hidden = true;
+      find('.output-actions').hidden = false;
+      if (inferredFields.length) warnings.push((zh ? '推断字段为 ' : 'Inferred fields: ') + inferredFields.join(', '));
+      boardNote(warnings.join(' '));
       find('.export').removeAttribute('open');
       find('.form-error').textContent = '';
       find('.filmstrip').hidden = false;
@@ -381,7 +421,14 @@ if (studio) {
       anchorChips.setAttribute('aria-label', t('Anchor highlights'));
       anchorCopy.setAttribute('aria-label', t('Copy anchor'));
       anchorCopy.querySelector('span')!.textContent = t('Copy anchor');
-      renderBoard([parsed.anchor.split(/\n| · /u).find(line => line.trim() && !/^(EN|中文)$/u.test(line.trim()))?.slice(0, 90) ?? t('Visual anchor'), parsed.direction.ratio]);
+      if (remix) {
+        find('#output-title').textContent = t('Remixed storyboard');
+        anchor.setAttribute('aria-label', t('Structural deconstruction'));
+        anchorChips.setAttribute('aria-label', t('Hook, pacing and camera cadence'));
+        anchorCopy.setAttribute('aria-label', t('Copy structure'));
+        anchorCopy.querySelector('span')!.textContent = t('Copy structure');
+      }
+      renderBoard(remix ? remixChips(remix.deconstruction, zh) : [parsed.anchor.split(/\n| · /u).find(line => line.trim() && !/^(EN|中文)$/u.test(line.trim()))?.slice(0, 90) ?? t('Visual anchor'), parsed.direction.ratio]);
       importError.textContent = '';
       dialog.close();
       find('#output-title').focus();

@@ -29,15 +29,15 @@ const tools = [
   ...specialized.filter(track => !newTracks.has(track)).map(trackTool),
   tool('adapt_prompt_for_model', 'Turn a premise into shot prompts for a chosen model. Defaults to the cinematic track.', object({ ...fields, track: trackField }, ['idea', 'model'])),
   tool('lint_video_prompt', 'Check a text prompt for camera, lighting, length, and camera conflicts.', object({ prompt: { type: 'string', minLength: 1, maxLength: 6000 } }, ['prompt'])),
-  tool('clarify_video_brief', 'Ask three direction questions with defaults, or route a specific brief to an exact tool and arguments.', object({
-    idea: fields.idea, workflow: { type: 'string', enum: workflowIds }, vibe: { type: 'string', enum: vibeIds },
-    model: fields.model, track: trackField, editMode: editField, outline: outlineField, topic: topicField,
+  tool('clarify_video_brief', 'Ask for missing content or direction, or route a specific brief to an exact tool and arguments.', object({
+    idea: { ...fields.idea, minLength: 0 }, language: { type: 'string', enum: ['en', 'zh'] }, workflow: { type: 'string', enum: workflowIds }, vibe: { type: 'string', enum: vibeIds },
+    model: fields.model, track: trackField, editMode: editField, outline: { ...outlineField, minLength: 0 }, topic: { ...topicField, minLength: 0 },
   })),
   tool('deconstruct_and_remix_viral', 'Extract hook, pacing and camera cadence and compile three original shots for a new topic.', object({
     outline: outlineField, topic: topicField, track: trackField, model: fields.model, ratio: fields.ratio, style: fields.style, language: fields.language,
   }, ['outline', 'topic'])),
   tool('compile_subject_scene_edit', 'Direct an edit to a prop, outfit, background, light, or original virtual presenter with preservation and negative guards.', object({
-    idea: fields.idea, model: fields.model, editMode: editField,
+    idea: fields.idea, model: fields.model, editMode: editField, language: { type: 'string', enum: ['en', 'zh'] },
   }, ['idea', 'editMode'])),
   ...specialized.filter(track => newTracks.has(track)).map(trackTool),
 ];
@@ -83,10 +83,19 @@ function callTool(params: Record<string, unknown>) {
   const args = params.arguments === undefined ? {} : params.arguments;
   if (!isObject(args)) throw new RpcError(-32602, 'Tool arguments must be an object.');
   const schema = definition.inputSchema;
-  if (schema.required.some(key => !Object.hasOwn(args, key)) || Object.keys(args).some(key => !Object.hasOwn(schema.properties, key))) {
-    throw new RpcError(-32602, 'Tool arguments do not match the input schema.');
-  }
+  const missing = schema.required.filter(key => !Object.hasOwn(args, key));
+  if (missing.length) throw new RpcError(-32602, `Supply required fields: ${missing.join(', ')}.`);
+  const unknown = Object.keys(args).filter(key => !Object.hasOwn(schema.properties, key));
+  if (unknown.length) throw new RpcError(-32602, `Remove unsupported fields: ${unknown.join(', ')}.`);
   try {
+    for (const [key, value] of Object.entries(args)) {
+      const rule = schema.properties[key] as { enum?: unknown[]; minimum?: number; maximum?: number; minLength?: number; maxLength?: number };
+      if (rule.enum && !rule.enum.includes(value)) throw new Error(`${key}: choose ${rule.enum.join(', ')}.`);
+      if (rule.maximum !== undefined && (!Number.isInteger(value) || Number(value) < rule.minimum! || Number(value) > rule.maximum))
+        throw new Error(`${key}: enter an integer from ${rule.minimum} to ${rule.maximum}.`);
+      if (rule.maxLength && (typeof value !== 'string' || (rule.minLength && !value.trim()) || Array.from(value).length > rule.maxLength))
+        throw new Error(`${key}: enter ${rule.minLength}–${rule.maxLength} characters.`);
+    }
     if (definition.name === 'list_video_tracks') return content({
       tracks: trackIds.map(id => ({ id, label: tracks[id].label, ratio: tracks[id].ratio, styles: tracks[id].styles, tool: trackTools[id] })),
       models: modelIds.map(id => ({ id, ...models[id] })), durations,
@@ -123,7 +132,7 @@ function dispatch(method: string, params: Record<string, unknown>) {
         const value = args[argument.name];
         if (value === undefined && !argument.required) continue;
         const max = argument.name === 'outline' ? 4000 : 600;
-        if (typeof value !== 'string' || !value.trim() || value.length > max) throw new RpcError(-32602, `Supply ${argument.name} with 1–${max} characters.`);
+        if (typeof value !== 'string' || !value.trim() || Array.from(value).length > max) throw new RpcError(-32602, `Supply ${argument.name} with 1–${max} characters.`);
         values[argument.name] = value.trim();
       }
       if (prompt.name === 'edit_product_scene') {
